@@ -174,5 +174,18 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('album art defaults off and disabled artwork never sends a proxy request',async()=>{
   let r=runtime({settings:{albumArt:false}});assert.equal(r.schema.albumArt.default,false);await r.tick(45);assert.ok(track(r));assert.ok(!r.calls.some(x=>typeof x==='object'));r.unload();
  });
+ await test('privacy invalidation cannot republish old activity while a new poll stalls',async()=>{
+  let r=runtime();await r.tick(25);assert.ok(track(r));r.state.apiHang=true;r.event('settings');for(let i=0;i<15;i++){await r.tick(1);r.emit();assert.equal(track(r),undefined,'stale activity at second '+i);}r.unload();
+ });
+ await test('unload does not send native clear while fresh owner lookup is unresolved',async()=>{
+  let r=runtime();await r.tick(25);assert.ok(track(r));r.state.meHang=true;
+  for(let i=0;i<8&&!/Pending operations: me/.test(r.report());i++)await r.tick(1);
+  assert.match(r.report(),/Pending operations: me/);let n=r.count();r.unload();assert.equal(r.count(),n);
+ });
+ await test('malformed percent text cannot mask a percent-encoded API key in a track link',async()=>{
+  const encoded=key.split('').map(c=>'%'+c.charCodeAt(0).toString(16)).join('');
+  let r=runtime({apiBody:{recenttracks:{track:[{name:'100% real',artist:{'#text':'Artist'},album:{'#text':'Album'},url:'https://www.last.fm/music/Artist/_/'+encoded,'@attr':{nowplaying:'true'}}]}}});
+  await r.tick(45);assert.equal(track(r),undefined);assert.ok(!JSON.stringify([r.frames,r.report()]).includes(encoded));r.unload();
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
