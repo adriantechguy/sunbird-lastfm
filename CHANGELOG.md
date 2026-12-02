@@ -4,11 +4,15 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 ## 0.3.9 — Preview (separate branch)
 
+- Adopt GPL-3.0-or-later and retain upstream attribution; notice-only revision.
+
 - Add a user-triggered **Create API key** shortcut with a fixed official Last.fm HTTPS destination and clipboard/manual URL fallback.
 - Explain Last.fm's December 2026 Pro requirements. No change to Rich Presence publishing logic or permissions.
 - 33 mocked test groups passed; live verification of the new button is pending.
 
 ## 0.3.8 — Experimental
+
+- Adopt GPL-3.0-or-later with the complete license and dated upstream attribution notices; no runtime changes.
 
 ### Reliability and efficiency
 

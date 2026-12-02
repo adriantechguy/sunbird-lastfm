@@ -2,7 +2,7 @@
 
 Display your currently playing Last.fm track on Discord through [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**Preview branch:** 0.3.9 (API key setup shortcut) · **Status:** Experimental desktop plugin · **Dependencies:** None
+**Preview branch:** 0.3.9 (API key setup shortcut) · **Status:** Experimental desktop plugin · **Dependencies:** None · **License:** [GPL-3.0-or-later](LICENSE)
 
 > [!WARNING]
 > **Vibe-coded project.** This unofficial plugin was primarily developed using ChatGPT, with iterative testing and feedback from the maintainer. The maintainer reports v0.3.8 working on Windows. This v0.3.9 preview has 33 mocked test groups but still needs live testing. No independent professional security audit has been performed. Bugs, security vulnerabilities and compatibility issues may exist. Use at your own risk. Modified Discord clients may also carry account enforcement risk.
@@ -25,24 +25,24 @@ Display your currently playing Last.fm track on Discord through [Sunbird](https:
 2. Paste this URL and select **Install Plugin**.
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js
 ```
 
-[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js)
+[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js)
 
 This URL is pinned to a specific Git commit, not a mutable branch or tag. Future pushes to `main` do not change the script at this URL. Review the source before installing. The SHA-256 checksum and historical rollback URL are listed in [RELEASES.md](RELEASES.md). Never append GitHub credentials or access tokens to installation URLs.
 
 Expected SHA-256 (v0.3.9 preview):
 
 ```text
-d2515a90e2604d6bd235e01bfeb3cf0de530dbe5c5ae2c9a2cf3be012fdb5957
+0b7cbac522ef36c011a9ce30004aee785758933438b6f70f95b02cb1d7274379
 ```
 
 For the strongest verification, download the pinned file, calculate its SHA-256, compare it with the checksum, then import the verified local file. Sunbird's URL installer does not independently enforce this checksum. See [verification instructions](RELEASES.md#verify-before-installing).
 
 ### Manual installation
 
-Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
+Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
 
 ### Last.fm API access (December 2026)
 
@@ -69,7 +69,7 @@ Do not enter your Last.fm password or shared secret. Publishing is disabled by d
 
 ### Preview status and rollback
 
-The [v0.3.9 preview](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js) adds a **Create API key** button to settings, with a browser/clipboard fallback and an updated Pro notice. It has passed 33 mocked test groups but has not yet been live-tested. To revert, use the pinned v0.3.8 snapshot in RELEASES.md. See [checksums](RELEASES.md#sha-256).
+The [v0.3.9 preview](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js) adds a **Create API key** button to settings, with a browser/clipboard fallback and an updated Pro notice. It has passed 33 mocked test groups but has not yet been live-tested. To revert, use the pinned v0.3.8 snapshot in RELEASES.md. See [checksums](RELEASES.md#sha-256).
 
 ## Configuration
 
@@ -175,12 +175,12 @@ node tests/lastfm.test.cjs
 
 The preview test suite passes 33 local test groups using synthetic identities and credentials in a mocked Phoenix runtime. It does not authenticate to Discord or Last.fm. Passing tests do not establish live compatibility or guarantee security.
 
-See [CHANGELOG.md](CHANGELOG.md) for version history. The upstream reference is GPL-3.0-or-later. Project licensing is being reviewed; attribution alone does not resolve derivative-work obligations.
+See [CHANGELOG.md](CHANGELOG.md) for version history. The project is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Applicable upstream copyright and license notices are retained in the source. The software license does not grant rights to third-party brands, services or artwork.
 
 ## Credits
 
 This plugin was developed using [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) as its primary implementation reference. Its activity formatting, settings design, artwork handling and Rich Presence metadata were heavily informed by that project and adapted for Sunbird's Phoenix runtime.
 
-Full credit to the original MusicRichPresence authors (Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu), Vendicated and the Vencord contributors for their work. The upstream plugin is distributed under the [GNU General Public License, version 3 or later](https://github.com/Vendicated/Vencord/blob/main/LICENSE).
+The upstream source carries the copyright notice **Copyright (c) 2022 Sofia Lima**. Full credit to the original MusicRichPresence authors (Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu), Vendicated and the Vencord contributors for their work. The upstream plugin is distributed under the [GNU General Public License, version 3 or later](https://github.com/Vendicated/Vencord/blob/main/LICENSE).
 
 This is an unofficial adaptation, not an official Vencord port. It is not affiliated with Discord, Sunbird, Last.fm, Vencord or Equicord.
