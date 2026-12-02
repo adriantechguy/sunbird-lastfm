@@ -9,8 +9,9 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Prioritize safe clearing, improve diagnostics and stop polling if the presence hook cannot register.
 - Link catalogue attribution; resolve album artwork automatically using up to two validated API image URLs, with application-icon/text fallback. Remove the legacy artwork toggle; retain other supported preferences.
 - Reuse unchanged activity temporarily and cache its comparison key; retain artwork recovery and track changes.
+- Reorder and clarify settings; avoid network checks without valid credentials and retry incomplete application assets after five minutes.
 - Consolidate README; configure cross-platform regression CI and Dependabot.
-- 73 mocked regression groups passed in an adapted V8 harness. Native Node.js, CI and live desktop validation remain unverified. Stable promotion is pending.
+- 78 mocked regression groups passed in an adapted V8 harness. Native Node.js, CI and live desktop validation remain unverified. Stable promotion is pending.
 
 ## 0.4.3 — Stable fallback
 
