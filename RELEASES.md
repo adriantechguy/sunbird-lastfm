@@ -17,6 +17,24 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 
 The 0.4.4-hardened label identifies the original tested v0.4.4 snapshot; its internal version has not been retroactively changed.
 
+## Pre-repository development history
+
+The following builds were developed before the public repository was created. These are historical records, not supported downloads. Original private artifacts, configuration, account data, credentials, logs and conversation transcripts have not been published as part of this archive.
+
+| Version | Source | Milestone |
+| --- | --- | --- |
+| 0.3.6 | Not published | Further account and privacy verification, request deadlines, rate-limit handling, authorization invalidation and artwork URL validation. |
+| 0.3.5 | Not published | Authorization and privacy safeguards, bounded requests and artwork/publishing improvements. |
+| 0.3.4 | Not published | Desktop-tested revision of the automatic presence implementation. |
+| 0.3.3 | Not published | Rollback to the working v0.3.1 behavior after the button regression. |
+| 0.3.2 | Not published | Experimental button changes; a regression prompted the subsequent rollback. |
+| 0.3.1 | Not published | Working automatic desktop presence and clearing, album metadata, artwork and elapsed timer. |
+| 0.2.1 | Not published | Recorded artwork fixes and native-command diagnostics; original source not recovered for verification. |
+| 0.2.0 | Not published | Expanded visual presentation, album artwork, links and diagnostics; automatic publishing was still limited. |
+| 0.1.0 | Not published | Initial proof of concept: Last.fm now-playing, experimental desktop presence and local mobile preview. |
+
+The v0.1.0, v0.2.0 and v0.3.1–v0.3.6 version labels were verified from preserved development files. The v0.2.1 entry is supported by the development record only. No separate v0.3.0 artifact was verified; numbering gaps are not assumed to be releases. The repository's first publicly archived plugin version is v0.3.7. Intermediate builds with the same version number are not treated as distinct releases. Use the current stable source rather than these historical development builds.
+
 ## SHA-256
 
 **1.0.1** (commit `c3a140f0a9034c083e3a6fc36ec6d31c9438727f`)
