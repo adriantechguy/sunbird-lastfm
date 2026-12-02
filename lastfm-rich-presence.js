@@ -138,7 +138,7 @@
     albumArt:sw('Show album cover',false,'Enable only if authorized to display the artwork; sends the image URL to Discord.'),
     showLogo:sw('Show application icon',true,'Uses available application assets. Only use original or authorized icons.'),
     elapsed:sw('Show elapsed timer',true),
-    interval:sel('Refresh interval','30',[['16','16 seconds'],['30','30 seconds'],['60','60 seconds']]),
+    interval:sel('Refresh interval','30',['15','30','45','60','90','120'].map(v=>[v,v+' seconds'])),
     stop:button('Pause and clear presence',stop),
     resume:button('Resume publishing',resume),
     refresh:button('Refresh / clear artwork cache',()=>{cache.clear();reset();authDue=0;}),
@@ -161,7 +161,7 @@
     stop();
     phoenix.ui.toast('Application ID changed or invalid. Verify old presence is cleared, then reload and resume.');
   }
-  const interval=()=>s.interval==='16'?16000:s.interval==='60'?60000:30000;
+  const interval=()=>['15','30','45','60','90','120'].includes(s.interval)?Number(s.interval)*1000:30000;
   const cfg=()=>({user:String(s.username||'').trim(),key:String(s.apiKey||'').trim()});
   const enabled=()=>alive&&desktop&&s.publish===true&&!paused&&applicationReady();
   const bound=()=>sessionAccount;
