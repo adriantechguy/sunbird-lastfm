@@ -25,7 +25,9 @@ In Sunbird, choose **Install Plugin from URL**, paste the following HTTPS URL, a
 https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/main/lastfm-rich-presence.js
 ```
 
-This URL requires the repository to be public. While it is private, download the JavaScript through your authenticated GitHub session and import it locally instead. Do not put GitHub access tokens into installation URLs. The `main` URL follows the latest source on that branch; review changes before installing.
+[View raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/main/lastfm-rich-presence.js) · [Review plugin source](lastfm-rich-presence.js)
+
+The repository is public, so no GitHub authentication should be required. Do not put GitHub access tokens into installation URLs. The `main` URL follows the latest source on that branch; review changes before installing. If URL installation fails, use the manual method below.
 
 ### Manual installation
 
@@ -35,6 +37,20 @@ This URL requires the repository to be public. While it is private, download the
 4. Use Diagnostics to check account authorization and publishing status.
 
 The plugin uses a fixed public application ID and does not require a Discord token or a manually entered user ID. Buttons are normally only visible to other users. Before uninstalling, use Pause and clear presence and confirm that the activity is gone.
+
+## Security and privacy
+
+The plugin needs Sunbird's HTTP, Discord and Hooks permissions; Hooks grants broad access. Only install copies from a source you trust. The plugin does not request a Discord token or download executable code.
+
+Network requests retrieve Last.fm now-playing data using the configured username and API key, optionally fetch the public Last.fm profile for artwork, and retrieve or proxy Discord application artwork. Presence updates use the existing native Discord session. The username is intentionally shared in the optional profile link.
+
+Publishing is opt-in. The plugin checks the signed-in account, the global activity-sharing setting and outgoing presence status. These checks are not atomic with gateway transmission, and per-server privacy is not independently verified. The legacy settings endpoint may become unavailable; publication then fails closed. Masked fields do not guarantee encryption at rest. Native request deadlines bound JavaScript waiting but cannot cancel underlying requests. Clearing on unload is best effort; pause and verify remote clearing before removal.
+
+Do not include real API keys, account identifiers, tokens, screenshots, local configuration or debug logs in issue reports. Report suspected security issues privately to the repository maintainer when possible, and rotate any exposed credentials.
+
+The automated tests simulate the runtime; they are not a security audit of Sunbird or Discord Phoenix.
+
+For the standalone security policy, see [SECURITY.md](SECURITY.md).
 
 ## Compatibility
 
@@ -51,4 +67,3 @@ node tests/lastfm.test.cjs
 
 Tests use a simulated Phoenix runtime and synthetic credentials. They do not authenticate to Discord or Last.fm.
 
-See [SECURITY.md](SECURITY.md) for permissions, data handling and known limitations.
