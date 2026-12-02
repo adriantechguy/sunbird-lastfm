@@ -25,24 +25,24 @@ Display your currently playing Last.fm track on Discord through [Sunbird](https:
 2. Paste this URL and select **Install Plugin**.
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ca6944806b3426bae4a91cdd550aa50fade82ad0/lastfm-rich-presence.js
 ```
 
-[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js)
+[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ca6944806b3426bae4a91cdd550aa50fade82ad0/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/ca6944806b3426bae4a91cdd550aa50fade82ad0/lastfm-rich-presence.js)
 
 This URL is pinned to a specific Git commit, not a mutable branch or tag. Future pushes to `main` do not change the script at this URL. Review the source before installing. The SHA-256 checksum and historical rollback URL are listed in [RELEASES.md](RELEASES.md). Never append GitHub credentials or access tokens to installation URLs.
 
-Expected SHA-256 (v0.3.8):
+Expected SHA-256 (v0.3.8, license-notice revision; no functional changes):
 
 ```text
-1311c6c99de1f87701be3fcf5b78767d71f4e84deab1f4ea69d6c7741353fbb5
+5630f19ac5e32afb085a6af1fd9d19d59a72ec6e2cf3e4dcfec8320f688c44da
 ```
 
 For the strongest verification, download the pinned file, calculate its SHA-256, compare it with the checksum, then import the verified local file. Sunbird's URL installer does not independently enforce this checksum. See [verification instructions](RELEASES.md#verify-before-installing).
 
 ### Manual installation
 
-Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
+Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ca6944806b3426bae4a91cdd550aa50fade82ad0/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
 
 ### First-time setup
 
@@ -156,12 +156,12 @@ node tests/lastfm.test.cjs
 
 The current test suite passes 30 local test groups using synthetic identities and credentials in a mocked Phoenix runtime. It does not authenticate to Discord or Last.fm. Passing tests do not establish live compatibility or guarantee security.
 
-See [CHANGELOG.md](CHANGELOG.md) for version history. The upstream reference is GPL-3.0-or-later. Project licensing is being reviewed; attribution alone does not resolve derivative-work obligations.
+See [CHANGELOG.md](CHANGELOG.md) for version history. The project is distributed under **GPL-3.0-or-later**, as set out in [LICENSE](LICENSE), to the extent that the project contributors have rights to license their contributions. Upstream copyright and license notices are retained. The license applies to software; it does not grant rights to third-party brands, services, or artwork.
 
 ## Credits
 
 This plugin was developed using [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) as its primary implementation reference. Its activity formatting, settings design, artwork handling and Rich Presence metadata were heavily informed by that project and adapted for Sunbird's Phoenix runtime.
 
-Full credit to the original MusicRichPresence authors (Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu), Vendicated and the Vencord contributors for their work. The upstream plugin is distributed under the [GNU General Public License, version 3 or later](https://github.com/Vendicated/Vencord/blob/main/LICENSE).
+The upstream source carries the copyright notice **Copyright (c) 2022 Sofia Lima**. Full credit to the original MusicRichPresence authors (Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu), Vendicated and the Vencord contributors for their work. The upstream plugin is distributed under the [GNU General Public License, version 3 or later](https://github.com/Vendicated/Vencord/blob/main/LICENSE).
 
 This is an unofficial adaptation, not an official Vencord port. It is not affiliated with Discord, Sunbird, Last.fm, Vencord or Equicord.

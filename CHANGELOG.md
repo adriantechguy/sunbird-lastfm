@@ -4,6 +4,8 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 ## 0.3.8 — Experimental
 
+- License-notice revision: add GPL-3.0-or-later terms and upstream copyright attribution. No functional changes; 30 mocked test groups still pass.
+
 ### Reliability and efficiency
 
 - Stop all network polling on unsupported mobile platforms; pause Last.fm polling when activity authorization is unavailable.
