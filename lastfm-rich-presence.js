@@ -1,5 +1,5 @@
 // @description Last.fm Rich Presence with native automatic publishing
-// @version 0.3.8
+// @version 0.3.9
 // @author Community
 // @enabled false
 // @permissions http discord hooks
@@ -63,11 +63,20 @@
   const tx=(title,value)=>({type:'text',title,default:value,onChange:reset});
   const secret=(title,description)=>({type:'secret',title,description,default:'',onChange:()=>{track=null;cache.clear();reset();}});
   const button=(title,onPress)=>({type:'button',title,onPress});
+  // Open only the official Last.fm page, on an explicit user action.
+  function createApiKey(){
+    const url='https://www.last.fm/api/account/create';
+    if(!alive)return;
+    try{if(typeof phoenix.ui.openUrl==='function'){phoenix.ui.openUrl(url);return;}}catch(_){}
+    try{if(typeof phoenix.ui.copy==='function'){phoenix.ui.copy(url);phoenix.ui.toast('Last.fm API creation URL copied. Open it in your browser.');return;}}catch(_){}
+    try{phoenix.ui.toast('Open '+url+' in your browser.');}catch(_){}
+  }
   const sel=(title,value,options)=>({type:'select',title,default:value,options:options.map(([value,label])=>({value,label})),onChange:reset});
   // Keep existing preference keys so in-place upgrades retain choices.
   const s=phoenix.settings.define({
     username:secret('Last.fm username','Your scrobbler username.'),
-    apiKey:secret('Last.fm API key','API key only, not your password or shared secret.'),
+    apiKey:secret('Last.fm API key','API key only, not your password or shared secret. A Pro-backed key is required for recent-track access.'),
+    createApiKey:{type:'button',title:'Create API key',description:'Last.fm Pro is required for new keys and recent-track access. Opens the official Last.fm website.',onPress:createApiKey},
     publish:{type:'switch',title:'Publish Rich Presence',default:false,description:'Automatic updates; respects verified Discord activity sharing.',onChange:publishingChanged},
     shareProfile:sw('Share Last.fm profile',false),
     trackLink:sw('Show track button',false),
@@ -435,7 +444,7 @@
     }
   }
   async function report(){
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Profile fallback: '+profileState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Version: 0.3.8'].join('\n')});
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Profile fallback: '+profileState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Version: 0.3.9'].join('\n')});
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
