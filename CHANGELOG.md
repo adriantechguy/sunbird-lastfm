@@ -2,6 +2,12 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 1.0.1 — Stable (2026-12-02)
+
+- Version-only patch; no changes to runtime behavior or settings.
+- List the tested 0.4.4-hardened snapshot in RELEASES.md, preserving the original 0.4.4 metadata, and retain v1.0.0 for rollback.
+- All 83 mocked regression groups passed in the adapted V8 harness. Native CI and separate live testing of this patch remain unverified.
+
 ## 1.0.0 — Stable (2026-12-02)
 
 - Default refresh is 15 seconds; options are 15, 30, 45, 60, 90 and 120 seconds. Legacy 16-second and invalid values fall back to 15.
