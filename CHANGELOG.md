@@ -2,6 +2,12 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 0.3.9 — Preview (separate branch)
+
+- Add a user-triggered **Create API key** shortcut with a fixed official Last.fm HTTPS destination and clipboard/manual URL fallback.
+- Explain Last.fm's December 2026 Pro requirements. No change to Rich Presence publishing logic or permissions.
+- 33 mocked test groups passed; live verification of the new button is pending.
+
 ## 0.3.8 — Experimental
 
 ### Reliability and efficiency
@@ -20,7 +26,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 - Retain artwork allowlists, masked settings, account binding, opt-in publishing, activity conflict checks, and the established Rich Presence payload.
 - Clarify local JSON credential storage, host-level logging limits, cached authorization, and the external application ID dependency.
-- All 30 local mocked regression test groups passed, including indefinitely stalled identity lookup and automatic clearing after a slow lookup settles. Live verification is pending.
+- All 30 local mocked regression test groups passed, including indefinitely stalled identity lookup and automatic clearing after a slow lookup settles. Maintainer reported v0.3.8 working on Windows on December 2, 2026.
 - True cancellation of stalled host operations, guaranteed remote clearing, and precise elapsed playback time are not available through the verified APIs.
 
 ## 0.3.7

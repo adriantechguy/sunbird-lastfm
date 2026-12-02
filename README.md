@@ -2,10 +2,10 @@
 
 Display your currently playing Last.fm track on Discord through [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**Current version:** 0.3.8 (experimental; live verification pending) · **Status:** Experimental desktop plugin · **Dependencies:** None
+**Preview branch:** 0.3.9 (API key setup shortcut) · **Status:** Experimental desktop plugin · **Dependencies:** None
 
 > [!WARNING]
-> **Vibe-coded project.** This unofficial plugin was primarily developed using ChatGPT, with iterative testing and feedback from the maintainer. Earlier desktop revisions were tested in Phoenix; v0.3.8 has mocked regression coverage but still needs live verification. No independent professional security audit has been performed. Bugs, security vulnerabilities and compatibility issues may exist. Use at your own risk. Modified Discord clients may also carry account enforcement risk.
+> **Vibe-coded project.** This unofficial plugin was primarily developed using ChatGPT, with iterative testing and feedback from the maintainer. The maintainer reports v0.3.8 working on Windows. This v0.3.9 preview has 33 mocked test groups but still needs live testing. No independent professional security audit has been performed. Bugs, security vulnerabilities and compatibility issues may exist. Use at your own risk. Modified Discord clients may also carry account enforcement risk.
 
 [Installation](#installation) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Security](#security-and-privacy) · [Changelog](CHANGELOG.md)
 
@@ -25,33 +25,51 @@ Display your currently playing Last.fm track on Discord through [Sunbird](https:
 2. Paste this URL and select **Install Plugin**.
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js
 ```
 
-[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js)
+[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js)
 
 This URL is pinned to a specific Git commit, not a mutable branch or tag. Future pushes to `main` do not change the script at this URL. Review the source before installing. The SHA-256 checksum and historical rollback URL are listed in [RELEASES.md](RELEASES.md). Never append GitHub credentials or access tokens to installation URLs.
 
-Expected SHA-256 (v0.3.8):
+Expected SHA-256 (v0.3.9 preview):
 
 ```text
-1311c6c99de1f87701be3fcf5b78767d71f4e84deab1f4ea69d6c7741353fbb5
+d2515a90e2604d6bd235e01bfeb3cf0de530dbe5c5ae2c9a2cf3be012fdb5957
 ```
 
 For the strongest verification, download the pinned file, calculate its SHA-256, compare it with the checksum, then import the verified local file. Sunbird's URL installer does not independently enforce this checksum. See [verification instructions](RELEASES.md#verify-before-installing).
 
 ### Manual installation
 
-Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
+Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
+
+### Last.fm API access (December 2026)
+
+> [!IMPORTANT]
+> Starting December 1, 2026, Last.fm requires Pro for creating new API keys and for methods outside its scrobbling exception. This plugin reads `user.getRecentTracks`; that method is not exempt. A key with active Pro-backed API access is required, even if ordinary scrobbling continues to work. See [Last.fm's updated announcement](https://www.reddit.com/r/lastfm/comments/1y5yhq8/api_update_pro_will_not_be_required_to_use/). Existing keys need not be recreated if they retain the necessary access.
+
+### Create an API key
+
+1. Sign in to [Last.fm](https://www.last.fm/) and ensure the account issuing the key has the required Pro subscription.
+2. Select **Create API key** in the plugin settings or open [Create API key](https://www.last.fm/api/account/create).
+3. Use an application name such as `Sunbird Last.fm Rich Presence` and a short description, such as `Display my current listening activity on Discord`. Complete any fields Last.fm requires; optional fields can be left blank.
+4. Copy only the API key into the plugin's masked **Last.fm API key** field. Enter the Last.fm username whose listening activity you want to display.
+
+Never enter the shared secret or password into the plugin. You can review existing keys at [Your API accounts](https://www.last.fm/api/accounts). The plugin does not supply a shared or bundled API key.
 
 ### First-time setup
 
 1. Enable the plugin.
-2. Set your Last.fm username and API key using the **Edit** buttons. Obtain an API key from the [Last.fm API](https://www.last.fm/api/) if needed.
+2. Set your Last.fm username and API key using the **Edit** buttons. Use the API key creation instructions above if needed.
 3. Enable Discord activity sharing and turn on **Publish Rich Presence** in the plugin.
 4. Play music that scrobbles to Last.fm, then open **Diagnostics** to check authorization and publishing.
 
 Do not enter your Last.fm password or shared secret. Publishing is disabled by default.
+
+### Preview status and rollback
+
+The [v0.3.9 preview](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js) adds a **Create API key** button to settings, with a browser/clipboard fallback and an updated Pro notice. It has passed 33 mocked test groups but has not yet been live-tested. To revert, use the pinned v0.3.8 snapshot in RELEASES.md. See [checksums](RELEASES.md#sha-256).
 
 ## Configuration
 
@@ -76,7 +94,7 @@ Custom headings support `{title}`, `{artist}` and `{album}`. Select **Custom** u
 
 | Platform | Status |
 | --- | --- |
-| Windows | Earlier desktop revisions tested in Phoenix; v0.3.8 needs live verification. |
+| Windows | v0.3.8 reported working by the maintainer on December 2, 2026. |
 | macOS / Linux | Desktop publishing path present; not live-tested. |
 | iOS / Android | Rich Presence publishing is not supported; v0.3.8 performs no network polling on mobile. |
 
@@ -87,6 +105,7 @@ Open **Diagnostics** in the plugin settings to identify the stage that is failin
 | Symptom | What to check |
 | --- | --- |
 | Invalid or missing credentials | Re-enter the Last.fm username and API key. |
+| Last.fm request failed | Check that the API key has active Pro-backed access to recent tracks, the key is valid, and Last.fm is reachable. Ordinary scrobbling working does not prove read API access. |
 | Nothing currently playing | Confirm Last.fm shows the track as now playing, not merely in recent history. |
 | Privacy blocked / account unavailable | Verify Discord activity sharing and account sign-in. The plugin will not bypass an unavailable privacy check. |
 | Account changed | Clear the old activity if possible, then reload the plugin for the new account. |
@@ -137,7 +156,7 @@ The plugin does not directly read or request your Discord token, password or Las
 
 The plugin currently uses the public application ID and artwork assets referenced by Vencord's MusicRichPresence. The application is not controlled by this project; asset changes or removal can affect appearance and functionality. A dedicated application is not included in this update.
 
-The source has been reviewed with ChatGPT and Claude, and the current version has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs and prior Windows behavior have been checked, but v0.3.8 still requires live validation.
+The source has been reviewed with ChatGPT and Claude, and the current version has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs have been reviewed and the maintainer reported v0.3.8 working on Windows on December 2, 2026. This is a live compatibility report, not a comprehensive integration test or security audit. The v0.3.9 setup shortcut opens only a fixed Last.fm HTTPS URL when pressed; no credentials are included in that URL. Its live behavior has not yet been verified.
 
 ### Reporting a vulnerability
 
@@ -154,7 +173,7 @@ node --check lastfm-rich-presence.js
 node tests/lastfm.test.cjs
 ```
 
-The current test suite passes 30 local test groups using synthetic identities and credentials in a mocked Phoenix runtime. It does not authenticate to Discord or Last.fm. Passing tests do not establish live compatibility or guarantee security.
+The preview test suite passes 33 local test groups using synthetic identities and credentials in a mocked Phoenix runtime. It does not authenticate to Discord or Last.fm. Passing tests do not establish live compatibility or guarantee security.
 
 See [CHANGELOG.md](CHANGELOG.md) for version history. The upstream reference is GPL-3.0-or-later. Project licensing is being reviewed; attribution alone does not resolve derivative-work obligations.
 
