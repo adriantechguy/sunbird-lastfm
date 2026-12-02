@@ -1,18 +1,25 @@
 # Versioned source and integrity
 
-The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.8 remains experimental pending live testing.
+The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.8 is reported working on Windows; v0.3.9 is an optional UI preview pending live testing.
 
 | Version | Source | Status |
 | --- | --- | --- |
-| 0.3.8 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ca6944806b3426bae4a91cdd550aa50fade82ad0/lastfm-rich-presence.js) | Current experimental version (license-notice revision) |
+| 0.3.9 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ec1c93cb77d85ea977d0448b5d04d641669f8c6d/lastfm-rich-presence.js) | Optional API key setup shortcut; not live-tested |
+| 0.3.8 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js) | Current version; Windows-tested |
 | 0.3.7 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/3f094c29ae72a2d1901be4db7ca8e2300f5553ff/lastfm-rich-presence.js) | Historical rollback snapshot |
 
 ## SHA-256
 
-**0.3.8 — license-notice revision, identical runtime logic** (commit `ca6944806b3426bae4a91cdd550aa50fade82ad0`)
+**0.3.9 preview** (commit `ec1c93cb77d85ea977d0448b5d04d641669f8c6d`)
 
 ```text
-5630f19ac5e32afb085a6af1fd9d19d59a72ec6e2cf3e4dcfec8320f688c44da
+d2515a90e2604d6bd235e01bfeb3cf0de530dbe5c5ae2c9a2cf3be012fdb5957
+```
+
+**0.3.8** (commit `14396dfab1931b2d256cd272b9a534cc7f8a640b`)
+
+```text
+1311c6c99de1f87701be3fcf5b78767d71f4e84deab1f4ea69d6c7741353fbb5
 ```
 
 **0.3.7** (commit `3f094c29ae72a2d1901be4db7ca8e2300f5553ff`)
@@ -21,8 +28,6 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 e7f5369fbe0efbba72de38dcd2672077dc1132e20444cf1ca9db7a2e95b52a42
 ```
 
-The earlier v0.3.8 artifact had SHA-256 `1311c6c99de1f87701be3fcf5b78767d71f4e84deab1f4ea69d6c7741353fbb5` at commit `14396dfab1931b2d256cd272b9a534cc7f8a640b`. Adding copyright and license comments changed the file hash, not runtime behavior. For redistribution, include the full [LICENSE](LICENSE) with the source.
-
 ## Verify before installing
 
 Download the exact commit-pinned URL and compare the SHA-256 of the file with the corresponding value above. Do not install if it differs. The checksums were calculated from the local source, whose Git blob hashes were matched against the raw GitHub source. They are not digital signatures or proof of security.
@@ -30,14 +35,14 @@ Download the exact commit-pinned URL and compare the SHA-256 of the file with th
 **Windows PowerShell**
 
 ```powershell
-curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ca6944806b3426bae4a91cdd550aa50fade82ad0/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 (Get-FileHash -Algorithm SHA256 .\lastfm-rich-presence.js).Hash.ToLower()
 ```
 
 **macOS / Linux**
 
 ```sh
-curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/ca6944806b3426bae4a91cdd550aa50fade82ad0/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/14396dfab1931b2d256cd272b9a534cc7f8a640b/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 shasum -a 256 lastfm-rich-presence.js
 ```
 
