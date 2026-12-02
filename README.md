@@ -2,7 +2,7 @@
 
 Show your currently playing Last.fm track on Discord using [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**Stable: v0.4.3 (Windows and macOS tested)** · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
+**v0.4.4 — ready for desktop validation** · Stable fallback: v0.4.3 · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
 
 > [!WARNING]
 > Unofficial, vibe-coded and unaudited. Developed primarily with ChatGPT, reviewed with ChatGPT and Claude, and tested by the maintainer. Modified clients may violate [Discord's Terms of Service](https://discord.com/terms); use at your own risk.
@@ -14,10 +14,10 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4959b481a21cf1477536c62be00a2e43f777a661/lastfm-rich-presence.js
 ```
 
-[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing)
+[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/4959b481a21cf1477536c62be00a2e43f777a661/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Stable v0.4.3](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js)
 
 A commit pin prevents later branch changes from altering the file; the installer does not enforce its checksum. You can also import a verified local file. Never put credentials in an install URL.
 
@@ -35,23 +35,23 @@ A commit pin prevents later branch changes from altering the file; the installer
 
 ## Settings
 
-| Setting | Stable / preview defaults |
+| Setting | v0.4.4 defaults |
 | --- | --- |
 | Publish / profile sharing / descriptive track button | Off |
 | Clickable metadata / listening status / elapsed timer | On |
-| Album cover | On / Off (new installations) |
+| Album cover | Off (new installations) |
 | Application icon | On |
 | Hide with other music / other activity | On / Off |
 | Heading / status display | Song - artist / Heading |
-| Refresh | 16s / 30s |
+| Refresh | 30 seconds |
 
-Stable intervals: 16, 30, 60 seconds. Preview: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, including legacy 16, fall back to 30). Privacy checks and clearing are independent of polling. Custom headings support `{title}`, `{artist}` and `{album}`.
+Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, including legacy 16, fall back to 30). Privacy checks and clearing are independent of polling. Custom headings support `{title}`, `{artist}` and `{album}`.
 
 **Custom Discord application:** Enter your public Application ID from the [Developer Portal](https://discord.com/developers/applications), or leave it blank for the maintainer-owned default. Clear old presence, reload and resume. No token or client secret required. Optional authorized assets: `music-large` and `music-small`. [Details](SECURITY.md#maintainer-application-assets).
 
 ## Compatibility & troubleshooting
 
-Windows and macOS: v0.4.3 confirmed working on December 2, 2026. Linux desktop code is present but not live-tested; iOS/Android publishing is unsupported. Preview live testing is pending.
+Windows and macOS: v0.4.3 confirmed working on December 2, 2026. Linux desktop code is present but not live-tested; iOS/Android publishing is unsupported. v0.4.4 live testing is pending; v0.4.3 remains the recommended stable version on main.
 
 If activity is missing, check Last.fm key access, now-playing status, Discord sharing/Invisible status, pause and activity conflicts. Missing artwork falls back to an application asset or text. If a native operation stalls, reconnect or reload and verify clearing.
 
@@ -63,7 +63,7 @@ Use your own authorized key and artwork; non-commercial use unless separately au
 
 ## Development
 
-v0.4.4 is a preview on this branch, not the recommended stable release. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **69 mocked regression groups passed in an adapted V8 harness**; native Node.js, CI and live preview results remain unverified.
+v0.4.4 is finalized for maintainer validation on this branch; stable promotion is pending. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **69 mocked regression groups passed in an adapted V8 harness**; native Node.js, CI and live v0.4.4 results remain unverified.
 
 ```sh
 node --check lastfm-rich-presence.js
