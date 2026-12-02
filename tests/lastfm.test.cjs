@@ -10,7 +10,7 @@ const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>t
 function runtime(opts={}){
  let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, resolveApi, opened=[], copied=[], toasts=[];
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
- const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true,interval:'15'});Object.assign(settings,opts.settings||{});return settings;}},
+ const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,interval:'15'});Object.assign(settings,opts.settings||{});return settings;}},
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);if(opts.hookFails)throw Error('Hook unavailable');hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
@@ -171,8 +171,10 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
    let r=runtime({settingsResponse:{show_current_game:true,status}});await r.tick(60);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,0);assert.match(r.report(),/Blocked/);r.unload();
   }
  });
- await test('album art defaults off and disabled artwork never sends a proxy request',async()=>{
-  let r=runtime({settings:{albumArt:false}});assert.equal(r.schema.albumArt.default,false);await r.tick(45);assert.ok(track(r));assert.ok(!r.calls.some(x=>typeof x==='object'));r.unload();
+ await test('album art is automatic and legacy toggle values do not suppress covers',async()=>{
+  for(const settings of [{},{albumArt:false},{albumArt:'false'}]){
+   let r=runtime({settings});assert.ok(!('albumArt' in r.schema));await r.tick(45);assert.ok(track(r).assets.large_image.startsWith('mp:'));assert.equal(r.calls.filter(x=>typeof x==='object').length,1);r.unload();
+  }
  });
  await test('privacy invalidation cannot republish old activity while a new poll stalls',async()=>{
   let r=runtime();await r.tick(25);assert.ok(track(r));r.state.apiHang=true;r.event('settings');for(let i=0;i<15;i++){await r.tick(1);r.emit();assert.equal(track(r),undefined,'stale activity at second '+i);}r.unload();
@@ -188,7 +190,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   await r.tick(45);assert.equal(track(r),undefined);assert.ok(!JSON.stringify([r.frames,r.report()]).includes(encoded));r.unload();
  });
  await test('24-hour simulated listening session with periodic track changes',async()=>{
-  let r=runtime({settings:{albumArt:false,interval:'30'}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
+  let r=runtime({art:'',settings:{interval:'30'}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
   let polls=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;
   let ids=r.calls.filter(x=>x==='/users/@me').length,privacy=r.calls.filter(x=>x==='/users/@me/settings').length;
   assert.ok(polls>=2800&&polls<=2900);assert.ok(ids<750);assert.ok(privacy<3000);
@@ -215,10 +217,9 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   }
  });
  await test('silent changes to sensitive settings immediately suppress cached presence',async()=>{
-  for(const [setting,value] of [['shareProfile',false],['albumArt',false],['username','other_user'],['apiKey','b'.repeat(32)]]){
+  for(const [setting,value] of [['shareProfile',false],['username','other_user'],['apiKey','b'.repeat(32)]]){
    let r=runtime({settings:{interval:'120'}});await r.tick(25);assert.ok(track(r));r.settings[setting]=value;r.emit();assert.equal(track(r),undefined);await r.tick(50);assert.ok(track(r));
    if(setting==='shareProfile')assert.ok(!JSON.stringify(track(r)).includes('test_user'));
-   if(setting==='albumArt')assert.ok(!track(r).assets?.large_image?.startsWith('mp:'));
    if(setting==='username')assert.ok(track(r).metadata.button_urls[0].endsWith('/other_user'));
    r.unload();
   }
@@ -226,9 +227,9 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('missing gateway hook stops network activity and reports unavailable publishing',async()=>{
   let r=runtime({hookFails:true});await r.tick(120);assert.equal(r.calls.length,0);assert.equal(r.meCount(),0);assert.match(r.report(),/Presence hook unavailable/);r.unload();
  });
- await test('malformed display settings fall back to heading and invalid opt-in values do not expose profile or art',async()=>{
+ await test('malformed display settings fall back to heading and invalid profile opt-in does not expose profile',async()=>{
   for(const display of ['constructor','__proto__','toString']){
-   let r=runtime({settings:{display,shareProfile:'false',albumArt:'false'}});await r.tick(45);let a=track(r);assert.ok(a);assert.equal(a.status_display_type,0);assert.ok(!JSON.stringify(a).includes('test_user'));assert.ok(!r.calls.some(x=>typeof x==='object'));r.unload();
+   let r=runtime({settings:{display,shareProfile:'false'}});await r.tick(45);let a=track(r);assert.ok(a);assert.equal(a.status_display_type,0);assert.ok(!JSON.stringify(a).includes('test_user'));assert.ok(a.assets.large_image.startsWith('mp:'));r.unload();
   }
  });
  await test('silent settings change during first in-flight poll discards response and refreshes promptly',async()=>{
@@ -250,9 +251,14 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   }
   let r=runtime({rejectArt:img,images:[{size:'large','#text':img},{size:'extralarge','#text':'https://evil.example/i/u/'+ 'c'.repeat(32)+'.png'}]});await r.tick(45);assert.equal(r.calls.filter(x=>typeof x==='object').length,1);assert.ok(!track(r).assets.large_image.startsWith('mp:'));r.unload();
  });
- await test('art diagnostics distinguish disabled cover from missing API art and proxy failure',async()=>{
-  for(const [opts,expected] of [[{settings:{albumArt:false}},/Album cover disabled/],[{art:''},/No valid API cover/],[{proxyStatus:403},/Cover proxy unavailable/]]){
+ await test('art diagnostics distinguish missing API art from proxy failure',async()=>{
+  for(const [opts,expected] of [[{art:''},/No valid API cover/],[{proxyStatus:403},/Cover proxy unavailable/]]){
    let r=runtime(opts);await r.tick(45);assert.match(r.report(),expected);r.unload();
+  }
+ });
+ await test('automatic covers still require publishing and verified activity sharing',async()=>{
+  for(const opts of [{settings:{publish:false}},{privacy:false},{status:'invisible'}]){
+   let r=runtime(opts);await r.tick(90);assert.ok(!r.calls.some(x=>typeof x==='object'));assert.equal(track(r),undefined);r.unload();
   }
  });
  console.log(`${checks.length} test groups passed`);
