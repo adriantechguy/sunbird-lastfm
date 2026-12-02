@@ -106,11 +106,11 @@
   }
   function reset(){epoch++;due=0;attemptKey='';attempts=0;activity=null;checked=0;failures=0;activePreferences=null;}
   function securityReset(){reset();invalidateAuth();}
-  function stop(){paused=true;savePause();reset();track=null;clearRequested=true;phoenix.ui.toast('Publishing paused. Verify clearing before uninstalling.');}
-  function resume(){if(!applicationReady()){phoenix.ui.toast('Set a valid application ID and reload the plugin before resuming.');return;}paused=false;savePause();clearRequested=false;securityReset();phoenix.ui.toast('Rechecking account and activity privacy');}
+  function stop(){paused=true;savePause();reset();track=null;clearRequested=sent!=='clear';phoenix.ui.toast('Publishing paused. Verify clearing before uninstalling.');}
+  function resume(){if(!applicationReady()){phoenix.ui.toast('Set a valid application ID and reload the plugin before resuming.');return;}if(s.publish!==true){phoenix.ui.toast('Enable Publish Rich Presence first.');return;}paused=false;savePause();clearRequested=false;securityReset();phoenix.ui.toast('Rechecking account and activity privacy');}
   function publishingChanged(value){if(value===true)resume();else stop();}
   const sw=(title,value,description)=>({type:'switch',title,default:value,description,onChange:reset});
-  const tx=(title,value)=>({type:'text',title,default:value,onChange:reset});
+  const tx=(title,value,description)=>({type:'text',title,default:value,description,onChange:reset});
   const secret=(title,description)=>({type:'secret',title,description,default:'',onChange:()=>{track=null;cache.clear();reset();}});
   const button=(title,onPress)=>({type:'button',title,onPress});
   // Both destinations are fixed and opened only after an explicit user action.
@@ -122,31 +122,38 @@
   }
   function createApiKey(){openExternal('https://www.last.fm/api/account/create','Last.fm API creation');}
   function viewGitHub(){openExternal('https://github.com/adriantechguy/sunbird-lastfm','GitHub repository');}
-  const sel=(title,value,options)=>({type:'select',title,default:value,options:options.map(([value,label])=>({value,label})),onChange:reset});
+  const sel=(title,value,options,description)=>({type:'select',title,default:value,description,options:options.map(([value,label])=>({value,label})),onChange:reset});
   // Keep existing preference keys so in-place upgrades retain choices.
   const s=phoenix.settings.define({
-    username:secret('Last.fm username','Your scrobbler username.'),
-    apiKey:secret('Last.fm API key','API key only. The key owner needs active Pro for recent-track reads; ordinary scrobble submission is exempt.'),
-    createApiKey:{type:'button',title:'Create API key',description:'New API keys require Pro. Existing keys can submit scrobbles without Pro, but this plugin reads recent tracks.',onPress:createApiKey},
-    applicationId:{type:'secret',title:'Discord application ID (optional)',default:'',description:'Edit to use your own public application ID. Leave blank for the default. Clear the old presence and reload after changing.',onChange:applicationChanged},
-    publish:{type:'switch',title:'Publish Rich Presence',default:false,description:'Automatic updates; respects verified Discord activity sharing.',onChange:publishingChanged},
-    shareProfile:sw('Share Last.fm profile',false),
-    trackLink:sw('Show track button',false,'Use a descriptive track button. A Last.fm catalogue attribution link is always included.'),
-    clickable:sw('Clickable links',true),
-    hideWithMusic:sw('Hide with other music',true),
-    hideWithActivity:sw('Hide with other activity',false),
-    format:sel('Name format','song-first',[['song-first','Song - artist'],['artist-first','Artist - song'],['song','Song'],['artist','Artist'],['album','Album'],['service','Last.fm'],['custom','Custom']]),
-    customName:tx('Custom status name','{title} - {artist}'),
-    display:sel('Status display type','name',[['name','Heading'],['artist','Artist'],['track','Song']]),
-    listening:sw('Use listening status',true),
-    showLogo:sw('Show application icon',true,'Uses available application assets. Only use original or authorized icons.'),
-    elapsed:sw('Show elapsed timer',true),
-    interval:sel('Refresh interval',DEFAULT_INTERVAL,INTERVALS.map(v=>[v,v+' seconds'])),
+    // Account setup
+    username:secret('Last.fm username','The account whose listening activity you want to display.'),
+    apiKey:secret('Last.fm API key','Use your own key; recent-track reads require active Pro for the key owner.'),
+    createApiKey:{type:'button',title:'Create API key',description:'Opens the official Last.fm API account page.',onPress:createApiKey},
+
+    // Publishing controls
+    publish:{type:'switch',title:'Publish Rich Presence',default:false,description:'Show your listening activity and available album artwork on Discord.',onChange:publishingChanged},
     stop:button('Pause and clear presence',stop),
     resume:button('Resume publishing',resume),
-    refresh:button('Refresh / clear artwork cache',()=>{cache.clear();reset();authDue=0;}),
+    interval:sel('Refresh interval',DEFAULT_INTERVAL,INTERVALS.map(v=>[v,v+' seconds']),'How often to check Last.fm. Privacy checks run separately.'),
+    hideWithMusic:sw('Hide with other music',true,'Do not replace an existing listening activity.'),
+    hideWithActivity:sw('Hide with other activity',false,'Hide when another non-custom activity is present.'),
+
+    // Appearance and links
+    format:sel('Activity heading','song-first',[['song-first','Song - artist'],['artist-first','Artist - song'],['song','Song'],['artist','Artist'],['album','Album'],['service','Last.fm'],['custom','Custom']]),
+    customName:tx('Custom heading','{title} - {artist}','Used with the Custom heading option. Variables: {title}, {artist}, {album}.'),
+    display:sel('Member list display','name',[['name','Heading'],['artist','Artist'],['track','Song']]),
+    listening:sw('Listening status',true,'Show Listening to rather than Playing.'),
+    elapsed:sw('Elapsed timer',true,'Show an approximate elapsed time since detection.'),
+    showLogo:sw('Application icon',true,'Show available authorized application assets. Album covers are automatic.'),
+    clickable:sw('Clickable track details',true,'Link track, artist and album metadata to Last.fm.'),
+    trackLink:sw('Descriptive track button',false,'Use View track on Last.fm instead of the standard attribution button.'),
+    shareProfile:sw('Share Last.fm profile',false,'Adds a public profile link and reveals your Last.fm username.'),
+
+    // Advanced and support
+    applicationId:{type:'secret',title:'Discord application ID (optional)',default:'',description:'Public application ID; blank uses the default. Clear old presence and reload after editing.',onChange:applicationChanged},
+    refresh:button('Refresh and clear artwork cache',()=>{cache.clear();reset();authDue=0;}),
     diagnostics:button('Diagnostics',()=>{void report().catch(()=>phoenix.log.warn('Last.fm diagnostics unavailable'));}),
-    viewGitHub:{type:'button',title:'View on GitHub',description:'Open the source repository, documentation and version history.',onPress:viewGitHub}
+    viewGitHub:{type:'button',title:'View on GitHub',description:'Source, documentation and releases.',onPress:viewGitHub}
   });
   // Bind the application for this plugin load. Never switch proxy/cache targets
   // while old presence or native operations may still exist.
@@ -166,7 +173,8 @@
   }
   const interval=()=>Number(INTERVALS.includes(s.interval)?s.interval:DEFAULT_INTERVAL)*1000;
   const cfg=()=>({user:String(s.username||'').trim(),key:String(s.apiKey||'').trim()});
-  const preferences=()=>[s.username,s.apiKey,s.shareProfile,s.clickable,s.showLogo,s.trackLink,s.elapsed,s.format,s.customName,s.display,s.listening,s.interval];
+  const credentialsReady=c=>/^[A-Za-z0-9_-]{1,64}$/.test(c.user)&&/^[a-f0-9]{32}$/i.test(c.key);
+  const preferences=()=>[s.publish,s.username,s.apiKey,s.shareProfile,s.clickable,s.showLogo,s.trackLink,s.elapsed,s.format,s.customName,s.display,s.listening,s.interval];
   function samePreferences(snapshot){
     if(!snapshot)return false;
     try{return preferences().every((v,i)=>v===snapshot[i]);}catch(_){return false;}
@@ -228,7 +236,7 @@
   // a mismatched or unavailable owner must never authorize a native command.
   async function verifyAuth() {
     if(!desktop || authBusy || Date.now()<authDue) return;
-    if(!enabled() && sent==='clear' && !clearRequested) return;
+    if(sent==='clear' && !clearRequested && (!enabled() || !credentialsReady(cfg()))) return;
     authBusy=true;
     authDue=Date.now()+AUTH.local;
     const e=authEpoch;
@@ -347,10 +355,10 @@
       return 'rejected URL';
     }).join(', ');
   }
-  async function cached(k,fn){
+  async function cached(k,fn,ttl=value=>value?3600000:60000){
     const old=cache.get(k);if(old&&old.until>Date.now())return old.value;
     const e=epoch;let value;try{value=await fn();}catch(_){}
-    if(alive&&e===epoch){if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(k,{value,until:Date.now()+(value?3600000:60000)});}
+    if(alive&&e===epoch){if(!cache.has(k)&&cache.size>=100)cache.delete(cache.keys().next().value);cache.set(k,{value,until:Date.now()+ttl(value)});}
     return value;
   }
   async function api(c,current){
@@ -413,7 +421,7 @@
     return cached('named',async()=>{
       const j=await bounded('named',()=>{if(!current())throw Error('Preferences or authorization changed');return requestJSON('named',()=>phoenix.fetch('https://discord.com/api/v10/oauth2/applications/'+APP+'/assets'));});if(!Array.isArray(j))return;
       const result=Object.create(null);for(const x of j)if(['music-large','music-small'].includes(x?.name)&&validId(x.id))result[x.name]=x.id;return result;
-    });
+    },value=>!value?60000:value['music-large']&&value['music-small']?3600000:300000);
   }
   async function build(t,c,current){
     if(!t||!current())return null;
@@ -453,13 +461,15 @@
     const snapshot=preferences(),c=cfg(),e=epoch;
     const current=()=>alive&&e===epoch&&allowed()&&samePreferences(snapshot);
     due=Date.now()+interval();
+    // Observe settings even when disabled or not configured, including silent edits.
+    activePreferences=snapshot;
     if(!applicationReady()){track=activity=null;checked=0;pollState='Application ID invalid or changed; clear and reload';return;}
     if(!desktop || paused || !s.publish) {
       track=activity=null; checked=0;
       pollState=desktop?'Publishing paused or disabled':'Desktop publishing only';
       return;
     }
-    if(!/^[A-Za-z0-9_-]{1,64}$/.test(c.user)||! /^[a-f0-9]{32}$/i.test(c.key)){track=activity=null;checked=0;pollState='Invalid or missing credentials';return;}
+    if(!credentialsReady(c)){track=activity=null;checked=0;pollState='Invalid or missing credentials';return;}
     if(!allowed()) {
       due=Date.now()+1000;
       pollState='Waiting for activity authorization';
@@ -467,9 +477,6 @@
     }
     const rate=rateUntil.get('api')||0;
     if(Date.now()<rate){due=rate;pollState='Last.fm rate limited; waiting to retry';return;}
-    // Track the snapshot even for the first in-flight poll, so a silent
-    // preference change schedules a fresh request rather than waiting a full interval.
-    activePreferences=snapshot;
     polls++;
     try{
       const j=await api(c,current);if(!current())return;
