@@ -18,16 +18,22 @@ The plugin does not request your Discord token, password or Last.fm shared secre
 - When enabled, the artwork fallback retrieves your public Last.fm profile. Validated artwork URLs may be sent to Discord's external asset proxy.
 - Discord account and settings checks use the existing signed-in session. Account binding is automatic for the current plugin load.
 - Published activity includes track and artist information, optional album artwork and an approximate elapsed time. The optional profile link deliberately exposes your Last.fm username to viewers.
-- Credential fields are masked in the settings UI. Encryption at rest depends on the host; masking alone is not encryption.
+- Credential fields are masked in the settings UI. Sunbird's current [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/console.rs) redacts secret values, including their URL-encoded forms, but this does not guarantee redaction in every native logging path. Protect your local configuration and never publish it.
 
 ### Safeguards and limitations
 
 - Publishing is opt-in. The plugin checks account consistency, global activity sharing and outgoing presence status. Unknown or failed authorization blocks new activity injection.
-- Account and privacy checks are cached and cannot be atomic with gateway transmission. Per-server activity privacy is not independently verified.
+- Account and privacy checks are cached and cannot be atomic with gateway transmission. Per-server activity privacy is not independently verified. The native cached account is checked about every 5 seconds, REST identity about every 120 seconds, and global activity sharing about every 30 seconds, subject to latency, backoff and invalidation. Longer REST identity caching increases the interval in which a REST/native identity inconsistency might go undetected.
 - The legacy Discord settings endpoint may become unavailable. In that case, publishing fails closed. Clearing a previously published activity may still fail if account verification or native publishing is unavailable.
-- Request deadlines bound JavaScript waiting; they cannot cancel an outstanding native request. Retries and caching limit repeated work.
+- Request deadlines bound JavaScript waiting; they cannot cancel an outstanding native request. A stalled operation is not duplicated; if it later settles, normal retries can resume. A permanently stalled account lookup or native command may prevent clearing until the client reconnects or reloads. The plugin will not issue a clear on an unverified account. Natural outgoing presence frames are passed through without the plugin's activity when authorization is unavailable.
 - Clearing on unload is best effort. Use **Pause and clear presence** and verify that the activity disappears before unloading or uninstalling.
 - Automated tests use a simulated runtime, not real authenticated accounts. Neither the plugin nor the underlying modified client has been independently security-audited as part of this project.
+
+### Third-party application assets and review scope
+
+The plugin currently uses the public application ID and artwork assets referenced by Vencord's MusicRichPresence. The application is not controlled by this project; asset changes or removal can affect appearance and functionality. A dedicated application is not included in this update.
+
+The source has been reviewed with ChatGPT and Claude, and the preview has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs and prior Windows behavior have been checked, but this preview still requires live validation.
 
 ### Reporting a vulnerability
 
