@@ -139,7 +139,6 @@
     customName:tx('Custom status name','{title} - {artist}'),
     display:sel('Status display type','name',[['name','Heading'],['artist','Artist'],['track','Song']]),
     listening:sw('Use listening status',true),
-    albumArt:sw('Show album cover',false,'Enable only if authorized to display the artwork; sends the image URL to Discord.'),
     showLogo:sw('Show application icon',true,'Uses available application assets. Only use original or authorized icons.'),
     elapsed:sw('Show elapsed timer',true),
     interval:sel('Refresh interval',DEFAULT_INTERVAL,INTERVALS.map(v=>[v,v+' seconds'])),
@@ -167,7 +166,7 @@
   }
   const interval=()=>Number(INTERVALS.includes(s.interval)?s.interval:DEFAULT_INTERVAL)*1000;
   const cfg=()=>({user:String(s.username||'').trim(),key:String(s.apiKey||'').trim()});
-  const preferences=()=>[s.username,s.apiKey,s.shareProfile,s.albumArt,s.clickable,s.showLogo,s.trackLink,s.elapsed,s.format,s.customName,s.display,s.listening,s.interval];
+  const preferences=()=>[s.username,s.apiKey,s.shareProfile,s.clickable,s.showLogo,s.trackLink,s.elapsed,s.format,s.customName,s.display,s.listening,s.interval];
   function samePreferences(snapshot){
     if(!snapshot)return false;
     try{return preferences().every((v,i)=>v===snapshot[i]);}catch(_){return false;}
@@ -432,22 +431,21 @@
     const valid=links.filter(([,url])=>url.length<=512&&url.startsWith(ROOT+'/'));
     a.buttons=valid.map(([label])=>label);a.metadata={button_urls:valid.map(([,url])=>url)};
     let image;
-    if(s.albumArt===true){
-      for(const url of t.images){
-        if(!current())return null;
-        image=await proxy(url,current);
-        if(!current())return null;
-        if(image)break;
-        // Never issue a fallback request while the original is outstanding or rate-limited.
-        if(pending.has('proxy')||Date.now()<(rateUntil.get('proxy')||0)||Date.now()<(rateUntil.get('discord-global')||0))break;
-      }
-    }else{proxyState='Disabled by setting';}
+    if(!t.images.length)proxyState='No valid API cover';
+    for(const url of t.images){
+      if(!current())return null;
+      image=await proxy(url,current);
+      if(!current())return null;
+      if(image)break;
+      // Never issue a fallback request while the original is outstanding or rate-limited.
+      if(pending.has('proxy')||Date.now()<(rateUntil.get('proxy')||0)||Date.now()<(rateUntil.get('discord-global')||0))break;
+    }
     if(!current())return null;
     const logos=s.showLogo===true?await named(current):null;
     if(!current())return null;
     const large=image||logos?.['music-large'];
     if(large){a.assets={large_image:large,large_text:t.album||'Last.fm'};if(s.clickable&&t.album&&(artistUrl+'/'+part(t.album)).length<=512)a.assets.large_url=artistUrl+'/'+part(t.album);if(image&&logos?.['music-small']){a.assets.small_image=logos['music-small'];a.assets.small_text='Last.fm';if(s.shareProfile===true)a.assets.small_url=ROOT+'/user/'+enc(c.user);}}
-    artState=s.albumArt!==true?(large?'Album cover disabled; application icon':'Album cover disabled'):image?'Actual cover resolved':!t.images.length?(large?'No valid API cover; application icon':'No valid API cover'):large?'Cover proxy unavailable; application icon':'Cover proxy unavailable';
+    artState=image?'Actual cover resolved':!t.images.length?(large?'No valid API cover; application icon':'No valid API cover'):large?'Cover proxy unavailable; application icon':'Cover proxy unavailable';
     if(containsKey(a,c.key))throw Error('Unexpected credential in activity');
     return a;
   }
