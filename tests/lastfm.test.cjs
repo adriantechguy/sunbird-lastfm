@@ -10,7 +10,7 @@ const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>t
 function runtime(opts={}){
  let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, opened=[], copied=[], toasts=[];
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
- const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true,interval:'16'});Object.assign(settings,opts.settings||{});return settings;}},
+ const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true,interval:'15'});Object.assign(settings,opts.settings||{});return settings;}},
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
@@ -197,8 +197,8 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   r.press('stop');await r.tick(45);assert.equal(track(r),undefined);r.unload();
  });
  await test('refresh interval defaults to 30 seconds and invalid saved intervals fall back safely',async()=>{
-  for(const [value,low,high] of [['16',36,39],['30',19,21],['60',9,11],['constructor',19,21],['__proto__',19,21],['unexpected',19,21]]){
-   let r=runtime({settings:{interval:value}});assert.equal(r.schema.interval.default,'30');await r.tick(600);
+  for(const [value,low,high] of [['15',39,41],['30',19,21],['45',13,14],['60',9,11],['90',6,7],['120',4,6],['16',19,21],['constructor',19,21],['__proto__',19,21],['unexpected',19,21],[undefined,19,21],[30,19,21]]){
+   let r=runtime({settings:{interval:value}});assert.equal(r.schema.interval.default,'30');assert.deepEqual(r.schema.interval.options.map(x=>x.value),['15','30','45','60','90','120']);await r.tick(600);
    const n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;assert.ok(n>=low&&n<=high,'interval '+value+' polls '+n);assert.ok(track(r));r.unload();
   }
  });
@@ -207,6 +207,12 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('HTTP 429 establishes cooldown even while response body is stalled',async()=>{
   let r=runtime({apiStatus:429,apiBodyHang:true});await r.tick(25);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,1);r.press('refresh');await r.tick(60);assert.match(r.report(),/rate limited/);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,1);r.unload();
+ });
+ await test('long refresh intervals do not delay explicit pause and privacy revocation',async()=>{
+  for(const interval of ['45','90','120']){
+   let r=runtime({settings:{interval}});await r.tick(25);assert.ok(track(r));r.state.privacy=false;r.event('settings');await r.tick(15);assert.equal(track(r),undefined);let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(150);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);r.unload();
+   r=runtime({settings:{interval}});await r.tick(25);assert.ok(track(r));r.press('stop');await r.tick(10);assert.equal(track(r),undefined);r.unload();
+  }
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
