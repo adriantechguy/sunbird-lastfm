@@ -1,5 +1,5 @@
 // @description Last.fm Rich Presence with native automatic publishing
-// @version 0.3.9
+// @version 0.4.0
 // @author Community
 // @enabled false
 // @permissions http discord hooks
@@ -8,13 +8,14 @@
 // Adapted for Sunbird / Discord Phoenix, modified 2026-12-02.
 // Upstream reference: Vencord MusicRichPresence (https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence).
 // Upstream copyright notice: Copyright (c) 2022 Sofia Lima.
-// Original authors and contributors are credited in README.md.
+// MusicRichPresence authors: Rini, Ven, angelcube, RuiNtD, blahajZip, archeruwu; Vencord contributors.
+// Sunbird adaptation maintained by the project contributors; see README.md.
 // Distributed under GNU GPL version 3 or (at your option) any later version.
 // WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 // Full license: https://github.com/adriantechguy/sunbird-lastfm/blob/main/LICENSE
 (() => {
   'use strict';
-  const APP='1108588077900898414'; // Public MusicRichPresence application ID.
+  const APP='1577714413283049472'; // Maintainer-owned Discord application ID.
   const ROOT='https://www.last.fm';
   const API='https://ws.audioscrobbler.com/2.0/';
   const desktop=['windows','macos','linux'].includes(phoenix.platform);
@@ -29,7 +30,7 @@
   let attemptKey='', attempts=0, nextSend=0;
   let frames=0, injected=0, nativeCalls=0, polls=0;
   let pollState='Waiting', nativeState='Waiting', artState='Waiting';
-  let imageState='Waiting', proxyState='Waiting', hookState='Waiting', profileState='Not requested';
+  let imageState='Waiting', proxyState='Waiting', hookState='Waiting';
   let removeHook, removeCommand;
   let paused=false, account='', accountAt=0, privacyAt=0, privacyAllowed=false;
   let authState='Not checked', authDue=0, authEpoch=0, authBusy=false;
@@ -40,9 +41,30 @@
   try{paused=phoenix.storage?.get('paused')===true;}catch(_){}
   function savePause(){try{phoenix.storage?.set('paused',paused);}catch(_){}}
   const pending=new Map(), rateUntil=new Map();
-  const LIMITS={api:262144,settings:262144,identity:65536,profile:1500000,proxy:65536,named:262144};
+  const LIMITS={api:262144,settings:262144,identity:65536,proxy:65536,named:262144};
   const validId=v=>typeof v==='string'&&/^\d{17,20}$/.test(v);
-  const clean=v=>typeof v==='string'?Array.from(v.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,128).join(''):'';
+  // Count UTF-16 units conservatively and never split a surrogate pair.
+  function clean(v){
+    if(typeof v!=='string')return '';
+    let result='';
+    for(let c of v.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,' ').trim()){
+      if(c.length===1&&/[\uD800-\uDFFF]/.test(c))c='\uFFFD';
+      if(result.length+c.length>128)break;
+      result+=c;
+    }
+    return result;
+  }
+  // Reject a reflected API key before publishing or displaying untrusted data.
+  function containsKey(value,key){
+    if(!/^[a-f0-9]{32}$/i.test(key))return false;
+    let v=typeof value==='string'?value:JSON.stringify(value);
+    if(typeof v!=='string')return false;
+    for(let i=0;i<3;i++){
+      if(v.toLowerCase().includes(key.toLowerCase()))return true;
+      try{const decoded=decodeURIComponent(v);if(decoded===v)break;v=decoded;}catch(_){break;}
+    }
+    return false;
+  }
   const text=v=>clean(typeof v==='string'?v:v?.['#text']);
   const enc=v=>encodeURIComponent(Array.from(String(v),c=>c.length===1&&/[\uD800-\uDFFF]/.test(c)?'\uFFFD':c).join('')).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16));
   const part=v=>enc(v).replace(/^\.{1,2}$/,'_');
@@ -96,8 +118,7 @@
     display:sel('Status display type','name',[['name','Heading'],['artist','Artist'],['track','Song']]),
     listening:sw('Use listening status',true),
     albumArt:sw('Show album cover',true),
-    showLogo:sw('Show Last.fm logo',true),
-    profileArt:sw('Public profile artwork fallback',true,'Fetches your public Last.fm profile when API artwork is missing.'),
+    showLogo:sw('Show application icon',true,'Uses available assets from this plugin’s Discord application.'),
     elapsed:sw('Show elapsed timer',true),
     interval:sel('Refresh interval','16',[['16','16 seconds'],['30','30 seconds'],['60','60 seconds']]),
     stop:button('Pause and clear presence',stop),
@@ -263,7 +284,9 @@
     const query=Object.entries({method,format:'json',api_key:c.key,...args}).map(([k,v])=>enc(k)+'='+enc(v)).join('&');
     return bounded('api',async()=>{
       const j=await requestJSON('api',()=>phoenix.fetch(API+'?'+query));
-      if(j?.error){if(Number(j.error)===29)deferRate('api',120000);throw Error('Last.fm error '+Number(j.error));}return j;
+      if(j?.error){if(Number(j.error)===29)deferRate('api',120000);throw Error('Last.fm request failed');}
+      if(containsKey(j,c.key))throw Error('Unexpected credential in response');
+      return j;
     });
   }
   // Prefer Last.fm's canonical track URL, including its own slash escaping.
@@ -288,39 +311,6 @@
     imageState=describeImages(r.image);
     return {name,artist,album,image:imageFrom(r.image),start:Date.now(),trackPath:canonicalTrackPath(r.url)||'/music/'+part(artist)+'/_/'+part(name)};
   }
-  function attr(tag,k){const m=tag.match(new RegExp('(?:^|\\s)'+k+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')','i'));return m?.[1]??m?.[2]??'';}
-  function normalizedPath(v){try{return decodeURIComponent(v.replace(/^https:\/\/www\.last\.fm/i,'').replace(/\+/g,' ').replace(/&amp;/g,'&')).toLowerCase();}catch(_){return '';}}
-  function profileCover(html,t){
-    if(typeof html!=='string'||html.length>LIMITS.profile)return;
-    // Scan sequentially; never run a whole-document nested row regex.
-    const lower=html.replace(/[A-Z]/g,c=>c.toLowerCase());let pos=0;
-    for(let count=0;count<250;count++){
-      const start=lower.indexOf('<tr',pos);if(start<0)break;
-      const end=lower.indexOf('</tr',start+3);if(end<0)break;
-      pos=end+4;if(end-start>16384)continue;
-      const row=html.slice(start,end+4);
-      if(!/\bchartlist-row--now-scrobbling\b/.test(attr(row.match(/^<tr\b[^>]*>/i)?.[0]||'','class')))continue;
-      const anchors=Array.from(row.matchAll(/<a\b[^>]*>/gi));
-      if(!anchors.some(a=>normalizedPath(attr(a[0],'href'))===normalizedPath(t.trackPath)))continue;
-      for(const a of anchors){
-        if(!/\bcover-art\b/.test(attr(a[0],'class')))continue;
-        const offset=a.index+a[0].length;
-        const endAnchor=lower.indexOf('</a',start+offset)-start;
-        if(endAnchor<offset||endAnchor>row.length)continue;
-        const img=row.slice(offset,endAnchor).match(/<img\b[^>]*>/i)?.[0]||'';
-        const url=cover(attr(img,'data-src'))||cover(attr(img,'src'));if(url)return url;
-      }
-    }
-  }
-  async function profileImage(t,c){
-    return cached('profile:'+c.user+':'+JSON.stringify([t.artist,t.name,t.album]),async()=>{
-      try{return await bounded('profile',async()=>{
-        const r=await checkedResponse(await phoenix.fetch(ROOT+'/user/'+enc(c.user)),'profile');
-        const html=await r.text();const u=profileCover(html,t);
-        profileState=u?'Profile artwork found':'No matching public now-playing cover';return u;
-      });}catch(_){profileState='Profile request unavailable';}
-    });
-  }
   async function proxy(url){
     if(!cover(url))return;
     return cached('proxy:'+url,async()=>{
@@ -340,13 +330,13 @@
   async function named(){
     return cached('named',async()=>{
       const j=await bounded('named',()=>requestJSON('named',()=>phoenix.fetch('https://discord.com/api/v10/oauth2/applications/'+APP+'/assets')));if(!Array.isArray(j))return;
-      const result=Object.create(null);for(const x of j)if(['lastfm-large','lastfm-small','placeholder'].includes(x?.name)&&validId(x.id))result[x.name]=x.id;return result;
+      const result=Object.create(null);for(const x of j)if(['music-large','music-small'].includes(x?.name)&&validId(x.id))result[x.name]=x.id;return result;
     });
   }
   async function build(t,c,e){
     if(!t||!allowed())return null;
     const names={'song-first':t.name+' - '+t.artist,'artist-first':t.artist+' - '+t.name,song:t.name,artist:t.artist,album:t.album||t.name,service:'Last.fm'};
-    const heading=s.format==='custom'?String(s.customName||'').replace(/\{(title|artist|album)\}/g,(_,k)=>({title:t.name,artist:t.artist,album:t.album})[k]):names[s.format];
+    const heading=s.format==='custom'?String(s.customName||'').slice(0,512).replace(/\{(title|artist|album)\}/g,(_,k)=>({title:t.name,artist:t.artist,album:t.album})[k]):names[s.format];
     const a={application_id:APP,name:clean(heading)||'Last.fm',details:t.name,state:t.artist,type:s.listening?2:0,flags:1,status_display_type:({name:0,artist:1,track:2})[s.display]??0};
     const artistUrl=ROOT+'/music/'+part(t.artist),trackUrl=ROOT+t.trackPath;
     if(s.elapsed)a.timestamps={start:t.start};
@@ -360,14 +350,14 @@
     if(s.albumArt){
       if(t.image)image=await proxy(t.image);
       if(!alive||e!==epoch)return null;
-      if(!image&&s.profileArt&&allowed()){const url=await profileImage(t,c);if(!alive||e!==epoch)return null;if(url&&url!==t.image)image=await proxy(url);}
     }
     if(!alive||e!==epoch)return null;
     const logos=s.showLogo&&allowed()?await named():null;
     if(!alive||e!==epoch)return null;
-    const large=image||logos?.['lastfm-large'];
-    if(large){a.assets={large_image:large,large_text:t.album||'Last.fm'};if(s.clickable&&t.album&&(artistUrl+'/'+part(t.album)).length<=512)a.assets.large_url=artistUrl+'/'+part(t.album);if(image&&logos?.['lastfm-small']){a.assets.small_image=logos['lastfm-small'];a.assets.small_text='Last.fm';if(s.shareProfile)a.assets.small_url=ROOT+'/user/'+enc(c.user);}}
-    artState=image?'Actual cover resolved':large?'Fallback logo; no cover resolved':'No artwork resolved';
+    const large=image||logos?.['music-large'];
+    if(large){a.assets={large_image:large,large_text:t.album||'Last.fm'};if(s.clickable&&t.album&&(artistUrl+'/'+part(t.album)).length<=512)a.assets.large_url=artistUrl+'/'+part(t.album);if(image&&logos?.['music-small']){a.assets.small_image=logos['music-small'];a.assets.small_text='Last.fm';if(s.shareProfile)a.assets.small_url=ROOT+'/user/'+enc(c.user);}}
+    artState=image?'Actual cover resolved':large?'Application icon; no cover resolved':'No artwork resolved';
+    if(containsKey(a,c.key))throw Error('Unexpected credential in activity');
     return a;
   }
   async function poll(){
@@ -387,7 +377,8 @@
     polls++;
     try{
       const j=await api(c,'user.getrecenttracks',{user:c.user,limit:'1'});if(!alive||e!==epoch)return;
-      const t=parse(j);if(t&&track&&t.name===track.name&&t.artist===track.artist&&t.album===track.album)t.start=track.start;
+      const t=parse(j);if(containsKey(t,c.key))throw Error('Unexpected credential in track');
+      if(t&&track&&t.name===track.name&&t.artist===track.artist&&t.album===track.album)t.start=track.start;
       if(!t){activity=null;track=null;checked=0;pollState='Nothing currently playing';failures=0;return;}
       const next=await build(t,c,e);if(!alive||e!==epoch)return;track=t;activity=next;
       checked=Date.now();failures=0;pollState=t?'Now playing found':'Nothing currently playing';
@@ -452,7 +443,7 @@
     }
   }
   async function report(){
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Profile fallback: '+profileState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Version: 0.3.9'].join('\n')});
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Version: 0.4.0'].join('\n')});
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
   phoenix.onUnload(()=>{

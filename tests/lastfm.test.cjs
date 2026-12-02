@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'..','lastfm-rich-presence.js'),'utf8');
-const ID='123456789012345678', OTHER='234567890123456789', APP='1108588077900898414';
+const ID='123456789012345678', OTHER='234567890123456789', APP='1577714413283049472';
 const key='a'.repeat(32), img='https://lastfm-img.freetls.fastly.net/i/u/174s/'+ 'c'.repeat(32)+'.png';
 const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>typeof body==='string'?body:JSON.stringify(body)});
 function runtime(opts={}){
@@ -14,9 +14,8 @@ function runtime(opts={}){
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
- fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
- if(url.startsWith('https://www.last.fm/user/'))return response(state.html||'');
- if(url===`https://discord.com/api/v10/oauth2/applications/${APP}/assets`)return response([{name:'lastfm-large',id:ID},{name:'lastfm-small',id:OTHER}]);throw Error('Unexpected URL');},
+ fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});if(state.apiThrows)throw Error('Failed request: '+url);return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
+ if(url===`https://discord.com/api/v10/oauth2/applications/${APP}/assets`)return response(state.namedBody??[{name:'music-large',id:ID},{name:'music-small',id:OTHER}],state.namedStatus||200);throw Error('Unexpected URL');},
  discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
  post:async(url,body)=>{calls.push({url,body});return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
  command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;if(state.noFrame)return null;if(state.nativeHang)return new Promise(()=>{});return emit();}}
@@ -45,7 +44,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('stalled native command not duplicated, diagnostics still available',async()=>{let r=runtime({nativeHang:true});await r.tick(100);assert.equal(r.count(),1);assert.match(r.report(),/native/i);r.unload();});
  await test('HTTP 429 retry-after honored',async()=>{let r=runtime({apiStatus:429,apiBody:{retry_after:180}});await r.tick(160);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,1);r.unload();});
  await test('malicious cover rejected; API key absent from presence and non-Last.fm requests',async()=>{let r=runtime({art:'https://lastfm-img.freetls.fastly.net.evil.test/i/u/174s/'+ 'c'.repeat(32)+'.png'});await r.tick(35);assert.ok(track(r));assert.equal(r.calls.filter(x=>typeof x==='object').length,0);assert.ok(!JSON.stringify(r.frames).includes(key));for(const x of r.calls){if(typeof x==='string'&&!x.startsWith('https://ws.audioscrobbler.com/'))assert.ok(!x.includes(key));}r.unload();});
- await test('public profile artwork fallback accepts matching track only',async()=>{let r=runtime({art:'',html:`<tr class="chartlist-row--now-scrobbling"><a href="/music/Artist/_/One">One</a><a class="cover-art"><img src="${img}"></a></tr>`});await r.tick(35);assert.ok(track(r).assets.large_image.startsWith('mp:'));r.unload();});
+ await test('no profile scraping even with legacy preference enabled',async()=>{let r=runtime({art:'',settings:{profileArt:true}});await r.tick(35);assert.ok(track(r));assert.ok(!('profileArt' in r.schema));assert.ok(!r.calls.some(x=>typeof x==='string'&&x.startsWith('https://www.last.fm/user/')));assert.equal(track(r).assets.large_image,ID);r.unload();});
  await test('oversized API response rejected',async()=>{let r=runtime({apiBody:'x'.repeat(262145)});await r.tick(40);assert.equal(r.count(),0);r.unload();});
  await test('disabled publishing makes no network calls',async()=>{let r=runtime({settings:{publish:false}});await r.tick(50);assert.equal(r.calls.length,0);assert.equal(r.count(),0);r.unload();});
  await test('fixed application ID ignores legacy setting',async()=>{let r=runtime({settings:{applicationId:OTHER}});await r.tick(35);assert.equal(track(r).application_id,APP);assert.ok(r.calls.filter(x=>typeof x==='object').every(x=>x.url===`/applications/${APP}/external-assets`));r.unload();});
@@ -93,6 +92,26 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('API creation shows a manual URL if neither opening nor copying is supported',async()=>{
   let r=runtime({platform:'ios',noOpen:true,noCopy:true});r.press('createApiKey');assert.ok(r.toasts.some(x=>x.includes('https://www.last.fm/api/account/create')));await r.tick(10);assert.equal(r.calls.length,0);r.unload();
+ });
+ await test('new application works without uploaded icon assets or an available asset endpoint',async()=>{
+  for(const opts of [{namedBody:[]},{namedStatus:404},{namedStatus:403}]){
+   let r=runtime({...opts,art:''});await r.tick(45);assert.ok(track(r));assert.equal(track(r).application_id,APP);assert.equal(track(r).assets,undefined);r.unload();
+   r=runtime(opts);await r.tick(45);assert.ok(track(r).assets.large_image.startsWith('mp:'));assert.equal(track(r).assets.small_image,undefined);r.unload();
+  }
+ });
+ await test('network errors never expose credentials in plugin outputs',async()=>{
+  let r=runtime({apiThrows:true});await r.tick(60);assert.equal(track(r),undefined);const output=JSON.stringify([r.report(),r.logs,r.toasts,r.frames,r.opened,r.copied]);assert.ok(!output.includes(key));assert.ok(!output.includes('test_user'));r.unload();
+ });
+ await test('reflected API keys in metadata and percent-encoded URLs are rejected',async()=>{
+  for(const row of [{name:key.toUpperCase()},{url:'https://www.last.fm/music/Artist/_/'+key.split('').map(c=>'%'+c.charCodeAt(0).toString(16)).join('')},{image:[{size:'large','#text':'https://lastfm-img.freetls.fastly.net/i/u/174s/'+key+'.png'}]}]){
+   let r=runtime({apiBody:{recenttracks:{track:[{name:'One',artist:{'#text':'Artist'},album:{'#text':'Album'},'@attr':{nowplaying:'true'},...row}]}}});await r.tick(45);assert.equal(track(r),undefined);assert.ok(!JSON.stringify([r.report(),r.logs,r.toasts,r.frames]).toLowerCase().includes(key));assert.ok(!r.calls.some(x=>typeof x==='object'));r.unload();
+  }
+ });
+ await test('Unicode and oversized activity fields are safely bounded',async()=>{
+  let r=runtime({song:'\u202e\u0085'+'🎵'.repeat(200)+'\ud800',settings:{format:'custom',customName:'{title}'.repeat(200)}});await r.tick(45);let a=track(r);assert.ok(a);for(const x of [a.name,a.details,a.state,a.assets.large_text]){assert.ok(x.length<=128);assert.ok(!/[\u202e\u0085]/.test(x));assert.equal(Array.from(x).some(c=>c.length===1&&/[\uD800-\uDFFF]/.test(c)),false);}for(const u of [a.details_url,a.state_url,...(a.metadata?.button_urls||[])].filter(Boolean)){assert.ok(u.startsWith('https://www.last.fm/'));assert.ok(u.length<=512);}r.unload();
+ });
+ await test('API key echoed by user custom heading does not reach presence',async()=>{
+  let r=runtime({settings:{format:'custom',customName:key}});await r.tick(45);assert.equal(track(r),undefined);assert.ok(!JSON.stringify([r.report(),r.logs,r.frames,r.toasts]).includes(key));r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
