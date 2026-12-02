@@ -22,7 +22,7 @@ The plugin does not directly read or request your Discord token, password or Las
 - Published activity contains track, artist and optional album information, links and an approximate elapsed time. Enabling profile sharing intentionally exposes your Last.fm username to viewers. When optional profile and track buttons are disabled or invalid, v0.4.3 uses a non-personal homepage button; v0.4.4 uses a catalogue link where possible.
 - Credentials are masked in settings. Sunbird's [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/console.rs) redacts secret values and URL-encoded forms, but complete native logging redaction is not guaranteed. Protect local configuration and never publish it.
 - There is no plugin telemetry or maintainer-controlled collection endpoint. Requests are limited by the plugin to Last.fm and Discord. The Create API key and View on GitHub buttons open fixed public URLs on explicit user action, with clipboard/manual fallbacks. Neither includes credentials or starts background requests.
-- Artwork references and asset metadata are cached in memory for up to one hour on success, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin. The reviewed HTTP response interface does not expose response headers, so HTTP cache directives cannot currently be enforced by this plugin.
+- Artwork references and asset metadata are cached in memory for up to one hour on complete success, five minutes for incomplete application assets in v0.4.4, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin. The reviewed HTTP response interface does not expose response headers, so HTTP cache directives cannot currently be enforced by this plugin.
 
 ### Safeguards and limitations
 
@@ -72,6 +72,8 @@ v0.4.4 defaults to 30-second Last.fm polling (15, 30, 45, 60, 90 and 120 seconds
 v0.4.4 also checks the current settings snapshot before sending requests or injecting cached activity. Silent preference changes invalidate old results and schedule a new poll; invalid profile-sharing opt-ins are treated as disabled. If the presence hook fails to register, network polling is disabled. These checks do not cancel requests already handed to the host.
 
 Unchanged activity metadata is reused temporarily with periodic rebuilding to retry missing assets. Fresh API polling, settings verification and privacy invalidation still apply. The activity comparison key is cached per build.
+
+v0.4.4 avoids account and network checks when credentials are invalid and there is no previous activity to clear. Missing application assets are retried after five minutes; existing privacy verification still governs publication and clearing.
 
 ### Service terms and attribution
 
