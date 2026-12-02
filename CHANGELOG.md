@@ -4,7 +4,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 ## 0.4.4 — Finalized for desktop validation
 
-- Default refresh is 30 seconds; options are 15, 30, 45, 60, 90 and 120 seconds. Legacy 16-second and invalid values fall back to 30.
+- Default refresh is 15 seconds; options are 15, 30, 45, 60, 90 and 120 seconds. Legacy 16-second and invalid values fall back to 15.
 - Harden privacy, account verification, cached and in-flight settings changes, encoded credential reflection, response validation and rate-limit handling.
 - Prioritize safe clearing, improve diagnostics and stop polling if the presence hook cannot register.
 - Link catalogue attribution; resolve album artwork automatically using up to two validated API image URLs, with application-icon/text fallback. Remove the legacy artwork toggle; retain other supported preferences.
