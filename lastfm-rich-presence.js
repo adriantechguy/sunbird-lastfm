@@ -123,7 +123,7 @@
     applicationId:{type:'secret',title:'Discord application ID (optional)',default:'',description:'Edit to use your own public application ID. Leave blank for the default. Clear the old presence and reload after changing.',onChange:applicationChanged},
     publish:{type:'switch',title:'Publish Rich Presence',default:false,description:'Automatic updates; respects verified Discord activity sharing.',onChange:publishingChanged},
     shareProfile:sw('Share Last.fm profile',false),
-    trackLink:sw('Show track button',false),
+    trackLink:sw('Show track button',false,'Use a descriptive track button. A Last.fm catalogue attribution link is always included.'),
     clickable:sw('Clickable links',true),
     hideWithMusic:sw('Hide with other music',true),
     hideWithActivity:sw('Hide with other activity',false),
@@ -131,8 +131,8 @@
     customName:tx('Custom status name','{title} - {artist}'),
     display:sel('Status display type','name',[['name','Heading'],['artist','Artist'],['track','Song']]),
     listening:sw('Use listening status',true),
-    albumArt:sw('Show album cover',true),
-    showLogo:sw('Show application icon',true,'Uses available assets from this plugin’s Discord application.'),
+    albumArt:sw('Show album cover',false,'Enable only if authorized to display the artwork; sends the image URL to Discord.'),
+    showLogo:sw('Show application icon',true,'Uses available application assets. Only use original or authorized icons.'),
     elapsed:sw('Show elapsed timer',true),
     interval:sel('Refresh interval','16',[['16','16 seconds'],['30','30 seconds'],['60','60 seconds']]),
     stop:button('Pause and clear presence',stop),
@@ -329,7 +329,7 @@
   async function api(c){
     const query=Object.entries({method:'user.getrecenttracks',format:'json',api_key:c.key,user:c.user,limit:'1'}).map(([k,v])=>enc(k)+'='+enc(v)).join('&');
     return bounded('api',async()=>{
-      const j=await requestJSON('api',()=>phoenix.fetch(API+'?'+query));
+      const j=await requestJSON('api',()=>phoenix.fetch(API+'?'+query,{headers:{'User-Agent':'Sunbird-Lastfm/0.4.4-preview (https://github.com/adriantechguy/sunbird-lastfm)'}}));
       if(j?.error){
         const code=Number(j.error);
         if(code===29){deferRate('api',120000);throw new RequestFailure('rate');}
@@ -395,10 +395,10 @@
     if(s.clickable){if(trackUrl.length<=512)a.details_url=trackUrl;if(artistUrl.length<=512)a.state_url=artistUrl;}
     const links=[];
     if(s.shareProfile)links.push(['Last.fm profile',ROOT+'/user/'+enc(c.user)]);
-    if(s.trackLink)links.push(['View track on Last.fm',trackUrl]);
+    // Always attribute the catalogue data without revealing the user's profile.
+    // Fall back to artist or homepage only if the more specific URL is too long.
+    links.push([s.trackLink?'View track on Last.fm':'Last.fm',trackUrl.length<=512?trackUrl:artistUrl.length<=512?artistUrl:ROOT+'/']);
     const valid=links.filter(([,url])=>url.length<=512&&url.startsWith(ROOT+'/'));
-    // Preserve source attribution even when optional profile/track links are off.
-    if(!valid.length)valid.push(['Last.fm',ROOT+'/']);
     a.buttons=valid.map(([label])=>label);a.metadata={button_urls:valid.map(([,url])=>url)};
     let image;
     if(s.albumArt){
