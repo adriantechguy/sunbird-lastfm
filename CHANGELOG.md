@@ -2,7 +2,20 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 0.4.3 — Current version
+## 1.0.0 — Stable (2026-12-02)
+
+- Default refresh is 15 seconds; options are 15, 30, 45, 60, 90 and 120 seconds. Legacy 16-second and invalid values fall back to 15.
+- Harden privacy, account verification, cached and in-flight settings changes, encoded credential reflection, response validation and rate-limit handling.
+- Prioritize safe clearing, improve diagnostics and stop polling if the presence hook cannot register.
+- Link catalogue attribution; resolve album artwork automatically using up to two validated API image URLs, with application-icon/text fallback. Remove the legacy artwork toggle; retain other supported preferences.
+- Reuse unchanged activity temporarily and cache its comparison key; retain artwork recovery and track changes.
+- Reorder and clarify settings; avoid network checks without valid credentials and retry incomplete application assets after five minutes.
+- Improve same-application logo resolution, recognize alternate asset names, and support an optional numeric logo asset ID.
+- Embed the full GPLv3 license in the standalone script; add a privacy policy and settings shortcut, and clarify service restrictions.
+- Consolidate README; configure cross-platform regression CI and Dependabot. Document restarting Discord to refresh cached assets.
+- 83 mocked regression groups passed in an adapted V8 harness. Native Node.js and CI remain unverified. Maintainer confirmed the v0.4.4 candidate on Windows and macOS, including logo display after restart, listening updates and Invisible-status clearing/recovery. v1.0.0 changes only version identifiers from the tested candidate; the experimental timer is excluded.
+
+## 0.4.3 — Stable fallback
 
 - Add an optional editable public Discord application ID; blank retains the built-in default.
 - Validate IDs, bind the chosen application for each load, and pause/clear on changes before reload. Preserve privacy checks and fixed network hosts.
