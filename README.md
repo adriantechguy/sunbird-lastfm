@@ -27,10 +27,10 @@ Use the desktop Sunbird build ([installation instructions](https://github.com/su
 2. Paste the commit-pinned preview URL:
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbad108fef4b05fad24c7cbda921659fb82e3a0d/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js
 ```
 
-[Review the pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/dbad108fef4b05fad24c7cbda921659fb82e3a0d/lastfm-rich-presence.js) · [Download and verify SHA-256](RELEASES.md#verify-before-installing)
+[Review the pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js) · [Download and verify SHA-256](RELEASES.md#verify-before-installing)
 
 You can also import the verified local JavaScript file. A commit pin prevents later branch updates from changing the selected file; the installer does not enforce the published checksum. See [RELEASES.md](RELEASES.md) for checksums, integrity limitations and rollback versions. Never add credentials to an installation URL.
 
@@ -104,6 +104,6 @@ node tests/lastfm.test.cjs
 
 ## License and credits
 
-Licensed under [GPL-3.0-or-later](LICENSE), without warranty. Copyright (c) 2026 adriantechguy (copyrightable modifications only). Adapted from [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/blob/5ef41e5ad6b2a43dd0e29f5a7bc9e2e6cf83bde2/src/plugins/musicRichPresence/index.tsx), Copyright (c) 2022 Sofia Lima. Upstream-declared authors: Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu; thanks to Vendicated, the other Vencord contributors and the Sunbird maintainers. Upstream copyright and modification notices are retained in source.
+Licensed under [GPL-3.0-or-later](LICENSE), without warranty. Adapted from [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/blob/5ef41e5ad6b2a43dd0e29f5a7bc9e2e6cf83bde2/src/plugins/musicRichPresence/index.tsx), Copyright (c) 2022 Sofia Lima. Upstream-declared authors: Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu; thanks to Vendicated, the other Vencord contributors and the Sunbird maintainers. Upstream copyright and modification notices are retained in source.
 
 Unofficial project; not affiliated with, endorsed by or sponsored by Discord, Sunbird, Last.fm, Vencord or Equicord. All trademarks belong to their respective owners.

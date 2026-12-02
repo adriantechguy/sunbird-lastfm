@@ -4,6 +4,8 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 ## 0.4.2 — GitHub shortcut preview
 
+- Notice-only revision: remove maintainer-specific copyright line; upstream notices and GPL terms retained. No runtime changes.
+
 - Add a View on GitHub button to plugin settings with fixed public URL and clipboard/manual fallback.
 - Consolidate README; retain detailed security and release verification documentation.
 - 45 mocked regression groups passed; Rich Presence publishing logic and permissions unchanged. Live testing pending.
