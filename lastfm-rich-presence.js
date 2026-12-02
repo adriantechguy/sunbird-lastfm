@@ -317,18 +317,26 @@
   }
   // Serialize each successful activity build once, not on every loop/frame.
   const desiredKey=()=>ready()?activityKey:'clear';
-  const sameTrack=(a,b)=>Boolean(a&&b&&a.name===b.name&&a.artist===b.artist&&a.album===b.album&&a.image===b.image&&a.trackPath===b.trackPath);
+  const sameTrack=(a,b)=>Boolean(a&&b&&a.name===b.name&&a.artist===b.artist&&a.album===b.album&&a.images.join('|')===b.images.join('|')&&a.trackPath===b.trackPath);
   function cover(v){
     if(typeof v!=='string'||v.length>512||v.toLowerCase().includes(placeholder))return;
     return /^https:\/\/(?:lastfm(?:-img)?\.freetls\.fastly\.net|lastfm-img2\.akamaized\.net|lastfm\.imgix\.net)\/i\/u\/(?:[a-z0-9_-]{1,24}\/)?[a-f0-9]{32,64}(?:\.(?:png|jpe?g|webp|gif))?$/i.test(v)?v:undefined;
   }
-  function imageFrom(rows){
-    if(!Array.isArray(rows))return;
+  function imageCandidates(rows){
+    if(!Array.isArray(rows))return [];
     rows=rows.slice(0,16);
+    const urls=[];
     for(const size of ['large','extralarge','mega','medium','small']){
-      const u=cover(rows.find(x=>x?.size===size)?.['#text']);if(u)return u;
+      for(const row of rows){
+        if(row?.size!==size)continue;
+        const u=cover(row?.['#text']);if(u&&!urls.includes(u))urls.push(u);
+      }
     }
-    return rows.map(x=>cover(x?.['#text'])).find(Boolean);
+    for(const row of rows){
+      const u=cover(row?.['#text']);if(u&&!urls.includes(u))urls.push(u);
+    }
+    // At most two validated choices per track; never scrape or invent URLs.
+    return urls.slice(0,2);
   }
   function describeImages(rows){
     if(!Array.isArray(rows))return 'No image array';
@@ -382,10 +390,12 @@
     if(!r)return null;
     const name=text(r.name),artist=text(r.artist),album=text(r.album);if(!name||!artist)throw Error('Invalid track');
     imageState=describeImages(r.image);
-    return {name,artist,album,image:imageFrom(r.image),start:Date.now(),trackPath:canonicalTrackPath(r.url)||'/music/'+part(artist)+'/_/'+part(name)};
+    return {name,artist,album,images:imageCandidates(r.image),start:Date.now(),trackPath:canonicalTrackPath(r.url)||'/music/'+part(artist)+'/_/'+part(name)};
   }
   async function proxy(url,current){
     if(!cover(url))return;
+    const existing=cache.get('proxy:'+url);
+    if(existing&&existing.until>Date.now())proxyState=existing.value?'Resolved (cached)':'Unavailable (cached)';
     return cached('proxy:'+url,async()=>{
       try{
         if(!allowed())return;
@@ -397,7 +407,7 @@
         const p=x?.external_asset_path;
         if(typeof p==='string'&&p.length<=1024&&p.slice(p.indexOf('/https/')+7)===url.slice(8)&&/^external\/[A-Za-z0-9_-]+\/https\/[A-Za-z0-9._/-]+$/.test(p)){proxyState='Resolved';return 'mp:'+p;}
         proxyState='Unexpected proxy response';
-      }catch(_){proxyState='Proxy request failed';}
+      }catch(err){proxyState=err instanceof RequestFailure?'Proxy '+err.code:'Proxy request failed';}
     });
   }
   async function named(current){
@@ -423,15 +433,21 @@
     a.buttons=valid.map(([label])=>label);a.metadata={button_urls:valid.map(([,url])=>url)};
     let image;
     if(s.albumArt===true){
-      if(t.image)image=await proxy(t.image,current);
-      if(!current())return null;
-    }
+      for(const url of t.images){
+        if(!current())return null;
+        image=await proxy(url,current);
+        if(!current())return null;
+        if(image)break;
+        // Never issue a fallback request while the original is outstanding or rate-limited.
+        if(pending.has('proxy')||Date.now()<(rateUntil.get('proxy')||0)||Date.now()<(rateUntil.get('discord-global')||0))break;
+      }
+    }else{proxyState='Disabled by setting';}
     if(!current())return null;
     const logos=s.showLogo===true?await named(current):null;
     if(!current())return null;
     const large=image||logos?.['music-large'];
     if(large){a.assets={large_image:large,large_text:t.album||'Last.fm'};if(s.clickable&&t.album&&(artistUrl+'/'+part(t.album)).length<=512)a.assets.large_url=artistUrl+'/'+part(t.album);if(image&&logos?.['music-small']){a.assets.small_image=logos['music-small'];a.assets.small_text='Last.fm';if(s.shareProfile===true)a.assets.small_url=ROOT+'/user/'+enc(c.user);}}
-    artState=image?'Actual cover resolved':large?'Application icon; no cover resolved':'No artwork resolved';
+    artState=s.albumArt!==true?(large?'Album cover disabled; application icon':'Album cover disabled'):image?'Actual cover resolved':!t.images.length?(large?'No valid API cover; application icon':'No valid API cover'):large?'Cover proxy unavailable; application icon':'Cover proxy unavailable';
     if(containsKey(a,c.key))throw Error('Unexpected credential in activity');
     return a;
   }
