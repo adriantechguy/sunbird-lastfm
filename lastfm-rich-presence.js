@@ -4,6 +4,14 @@
 // @enabled false
 // @permissions http discord hooks
 // @warning Automatically binds to the signed-in account for this load; requires verified activity sharing. Clear before uninstalling.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Adapted for Sunbird / Discord Phoenix, modified 2026-12-02.
+// Upstream reference: Vencord MusicRichPresence (https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence).
+// Upstream copyright notice: Copyright (c) 2022 Sofia Lima.
+// Original authors and contributors are credited in README.md.
+// Distributed under GNU GPL version 3 or (at your option) any later version.
+// WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+// Full license: https://github.com/adriantechguy/sunbird-lastfm/blob/main/LICENSE
 (() => {
   'use strict';
   const APP='1108588077900898414'; // Public MusicRichPresence application ID.
