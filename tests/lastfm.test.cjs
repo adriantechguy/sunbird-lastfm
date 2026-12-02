@@ -147,5 +147,29 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('blank application override restores default on a new load',async()=>{
   let r=runtime({settings:{applicationId:'  '}});await r.tick(45);assert.ok(track(r));assert.match(r.report(),/Application: Default/);r.unload();
  });
+ await test('Last.fm access errors clear presence and wait five minutes before retrying',async()=>{
+  for(const opts of [{apiStatus:403},{apiBody:{error:10,message:key}},{apiBody:{error:26,message:key}}]){
+   let r=runtime();await r.tick(25);assert.ok(track(r));Object.assign(r.state,opts);await r.tick(55);assert.equal(track(r),undefined);assert.match(r.report(),/access denied/);assert.ok(!r.report().includes(key));let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;
+   await r.tick(120);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);r.state.apiStatus=200;r.state.apiBody=null;await r.tick(240);assert.ok(track(r));r.unload();
+  }
+ });
+ await test('Last.fm temporary service errors clear and recover after backoff',async()=>{
+  for(const opts of [{apiStatus:503},{apiBody:{error:16,message:key}}]){
+   let r=runtime();await r.tick(25);assert.ok(track(r));Object.assign(r.state,opts);await r.tick(30);assert.equal(track(r),undefined);assert.match(r.report(),/temporarily unavailable/);r.state.apiStatus=200;r.state.apiBody=null;await r.tick(100);assert.ok(track(r));r.unload();
+  }
+ });
+ await test('Last.fm JSON rate limit delays actual requests and refresh cannot bypass it',async()=>{
+  let r=runtime({apiBody:{error:29}});await r.tick(40);let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;assert.equal(n,1);assert.match(r.report(),/rate limited/);r.press('refresh');await r.tick(60);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);r.state.apiBody=null;await r.tick(90);assert.ok(track(r));r.unload();
+ });
+ await test('malformed JSON, multibyte oversized responses and visible redirects fail closed',async()=>{
+  for(const [opts,expected] of [[{apiBody:'{not json'},/invalid JSON/],[{apiBody:JSON.stringify({padding:'🎵'.repeat(70000)})},/response too large/],[{apiStatus:302},/unexpected redirect/]]){
+   let r=runtime(opts);await r.tick(35);assert.equal(track(r),undefined);assert.match(r.report(),expected);r.unload();
+  }
+ });
+ await test('unknown or missing REST privacy status prevents Last.fm polling',async()=>{
+  for(const status of ['unknown',undefined,'offline','invisible']){
+   let r=runtime({settingsResponse:{show_current_game:true,status}});await r.tick(60);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,0);assert.match(r.report(),/Blocked/);r.unload();
+  }
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
