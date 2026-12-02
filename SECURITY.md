@@ -2,7 +2,7 @@
 
 This unofficial plugin is experimental, AI-assisted and has not received an independent professional security audit. It runs in a modified Discord client with the `http`, `discord` and `hooks` permissions. Review the source and the installation URL before granting permissions.
 
-v1.0.0 is the stable version, with 83 passing mocked test groups in an adapted V8 harness and maintainer-reported live operation of its v0.4.4 candidate on Windows and macOS on December 2, 2026. The version identifiers alone changed; native Node.js and CI remain unverified. These reports do not establish that every application-switching, privacy or failure scenario was tested live. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
+v1.0.1 is the stable version, with 83 passing mocked test groups in an adapted V8 harness and maintainer-reported live operation of its v0.4.4 candidate on Windows and macOS on December 2, 2026. v1.0.1 changes version identifiers only from v1.0.0; native Node.js and CI remain unverified. These reports do not establish that every application-switching, privacy or failure scenario was tested live. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
 
 ### Permissions
 
