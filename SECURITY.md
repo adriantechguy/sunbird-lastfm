@@ -67,7 +67,7 @@ New installations default album art to off; existing stored settings are retaine
 
 The follow-up review additionally invalidates cached activity and in-flight poll results when privacy verification is lost, suppresses unload clearing while an owner lookup is unresolved, and decodes ASCII percent escapes independently when checking for reflected API keys. These are tested with synthetic responses; they cannot make host identity verification and gateway transmission atomic.
 
-The preview defaults to 30-second Last.fm polling (16 and 60 seconds remain selectable); invalid intervals use 30 seconds. Privacy or pause clearing may bypass a previous publication cooldown once, but repeat clears remain paced and account verification is still required. HTTP 429 establishes a minimum cooldown before attempting to read the response body, so a stalled body cannot postpone it.
+The preview defaults to 30-second Last.fm polling (15, 30, 45, 60, 90 and 120 seconds are selectable); unsupported intervals, including the legacy 16-second value, use 30 seconds. Privacy checks and explicit clearing remain independent of the chosen poll interval. Privacy or pause clearing may bypass a previous publication cooldown once, but repeat clears remain paced and account verification is still required. HTTP 429 establishes a minimum cooldown before attempting to read the response body, so a stalled body cannot postpone it.
 
 ### Service terms and attribution
 
