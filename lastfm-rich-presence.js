@@ -1,5 +1,5 @@
-// @description Last.fm Rich Presence with native automatic publishing
-// @version 0.4.0
+// @description Last.fm Rich Presence with native automatic publishing. GPL-3.0-or-later; no warranty.
+// @version 0.4.1
 // @author Community
 // @enabled false
 // @permissions http discord hooks
@@ -9,9 +9,17 @@
 // Upstream reference: Vencord MusicRichPresence (https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence).
 // Upstream copyright notice: Copyright (c) 2022 Sofia Lima.
 // MusicRichPresence authors: Rini, Ven, angelcube, RuiNtD, blahajZip, archeruwu; Vencord contributors.
-// Sunbird adaptation maintained by the project contributors; see README.md.
-// Distributed under GNU GPL version 3 or (at your option) any later version.
-// WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+// Copyright (c) 2026 adriantechguy (copyrightable modifications only).
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see https://www.gnu.org/licenses/.
 // Full license: https://github.com/adriantechguy/sunbird-lastfm/blob/main/LICENSE
 (() => {
   'use strict';
@@ -32,6 +40,7 @@
   let pollState='Waiting', nativeState='Waiting', artState='Waiting';
   let imageState='Waiting', proxyState='Waiting', hookState='Waiting';
   let removeHook, removeCommand;
+  const eventRemovers=[];
   let paused=false, account='', accountAt=0, privacyAt=0, privacyAllowed=false;
   let authState='Not checked', authDue=0, authEpoch=0, authBusy=false;
   let nativeBusy=false, clearRequested=false, lastOwner='';
@@ -47,7 +56,7 @@
   function clean(v){
     if(typeof v!=='string')return '';
     let result='';
-    for(let c of v.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,' ').trim()){
+    for(let c of v.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/[\x00-\x1f\x7f-\x9f]/g,' ').trim()){
       if(c.length===1&&/[\uD800-\uDFFF]/.test(c))c='\uFFFD';
       if(result.length+c.length>128)break;
       result+=c;
@@ -105,8 +114,8 @@
   // Keep existing preference keys so in-place upgrades retain choices.
   const s=phoenix.settings.define({
     username:secret('Last.fm username','Your scrobbler username.'),
-    apiKey:secret('Last.fm API key','API key only, not your password or shared secret. A Pro-backed key is required for recent-track access.'),
-    createApiKey:{type:'button',title:'Create API key',description:'Last.fm Pro is required for new keys and recent-track access. Opens the official Last.fm website.',onPress:createApiKey},
+    apiKey:secret('Last.fm API key','API key only. The key owner needs active Pro for recent-track reads; ordinary scrobble submission is exempt.'),
+    createApiKey:{type:'button',title:'Create API key',description:'New API keys require Pro. Existing keys can submit scrobbles without Pro, but this plugin reads recent tracks.',onPress:createApiKey},
     publish:{type:'switch',title:'Publish Rich Presence',default:false,description:'Automatic updates; respects verified Discord activity sharing.',onChange:publishingChanged},
     shareProfile:sw('Share Last.fm profile',false),
     trackLink:sw('Show track button',false),
@@ -248,7 +257,12 @@
       userSettingsProtoUpdate:()=>invalidatePrivacy()
     };
     for(const name of Object.keys(events)) {
-      try { if(phoenix.gateway[name]) phoenix.on(phoenix.gateway[name],events[name]); } catch (_) {}
+      try {
+        if(!phoenix.gateway[name]) continue;
+        // Current Phoenix on() returns void; future/alternate runtimes may return a remover.
+        const remove=phoenix.on(phoenix.gateway[name],payload=>{if(alive)events[name](payload);});
+        if(typeof remove==='function')eventRemovers.push(remove);
+      } catch (_) {}
     }
   }
   const keyOf=a=>a?JSON.stringify(a):'clear';
@@ -342,10 +356,12 @@
     if(s.elapsed)a.timestamps={start:t.start};
     if(s.clickable){if(trackUrl.length<=512)a.details_url=trackUrl;if(artistUrl.length<=512)a.state_url=artistUrl;}
     const links=[];
-    if(s.shareProfile)links.push(['Last.FM Profile',ROOT+'/user/'+enc(c.user)]);
-    if(s.trackLink)links.push(['View track',trackUrl]);
+    if(s.shareProfile)links.push(['Last.fm profile',ROOT+'/user/'+enc(c.user)]);
+    if(s.trackLink)links.push(['View track on Last.fm',trackUrl]);
     const valid=links.filter(([,url])=>url.length<=512&&url.startsWith(ROOT+'/'));
-    if(valid.length){a.buttons=valid.map(([label])=>label);a.metadata={button_urls:valid.map(([,url])=>url)};}
+    // Preserve source attribution even when optional profile/track links are off.
+    if(!valid.length)valid.push(['Last.fm',ROOT+'/']);
+    a.buttons=valid.map(([label])=>label);a.metadata={button_urls:valid.map(([,url])=>url)};
     let image;
     if(s.albumArt){
       if(t.image)image=await proxy(t.image);
@@ -443,13 +459,16 @@
     }
   }
   async function report(){
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Version: 0.4.0'].join('\n')});
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'License: GPL-3.0-or-later; no warranty','Version: 0.4.1'].join('\n')});
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
     const needsClear=sent!=='clear';const canClear=accountOK()&&lastOwner===account&&!nativeBusy&&!pending.has('native');
     alive=false;epoch++;authEpoch++;activity=null;track=null;privacyAllowed=false;cache.clear();
-    if(typeof removeHook==='function')removeHook();if(typeof removeCommand==='function')removeCommand();
+    // Isolate cleanup failures so one failed remover cannot skip the rest or clearing.
+    for(const remove of [removeHook,removeCommand,...eventRemovers.splice(0)]){
+      try{if(typeof remove==='function')remove();}catch(_){}
+    }
     // Best effort only: the runtime may cancel async work on unload.
     if(needsClear&&canClear){try{Promise.resolve(phoenix.discord.command('publish_presence',{})).catch(()=>{});}catch(_){}}
     if(needsClear)phoenix.log.warn('Last.fm unloaded; verify remote activity cleared');
