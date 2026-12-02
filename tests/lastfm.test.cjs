@@ -8,13 +8,13 @@ const ID='123456789012345678', OTHER='234567890123456789', APP='1577714413283049
 const key='a'.repeat(32), img='https://lastfm-img.freetls.fastly.net/i/u/174s/'+ 'c'.repeat(32)+'.png';
 const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>typeof body==='string'?body:JSON.stringify(body)});
 function runtime(opts={}){
- let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, opened=[], copied=[], toasts=[];
+ let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, resolveApi, opened=[], copied=[], toasts=[];
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
  const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true,interval:'15'});Object.assign(settings,opts.settings||{});return settings;}},
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);if(opts.hookFails)throw Error('Hook unavailable');hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
- fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
+ fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(resolve=>{resolveApi=resolve;});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(/^https:\/\/discord\.com\/api\/v10\/oauth2\/applications\/[0-9]{17,20}\/assets$/.test(url))return response(state.namedBody??[{name:'music-large',id:ID},{name:'music-small',id:OTHER}],state.namedStatus||200);throw Error('Unexpected URL');},
  discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
  post:async(url,body)=>{calls.push({url,body});return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
@@ -25,7 +25,7 @@ function runtime(opts={}){
  vm.runInContext(src,context);
  async function flush(){for(let j=0;j<12;j++)await Promise.resolve();}
  async function tick(seconds){for(let i=0;i<seconds;i++){time+=1000;let ready=waiters.filter(x=>x.at<=time);waiters=waiters.filter(x=>x.at>time);for(const x of ready)x.resolve();await flush();}await flush();}
- return {state,settings,schema,calls,frames,logs,opened,copied,toasts,emit,tick,unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),listenerCount:()=>Object.keys(handlers).length,meCount:()=>meCount,releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
+ return {state,settings,schema,calls,frames,logs,opened,copied,toasts,emit,tick,unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),listenerCount:()=>Object.keys(handlers).length,meCount:()=>meCount,releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},releaseApi:()=>{state.apiHang=false;resolveApi?.(response({recenttracks:{track:[{name:'Old account',artist:{'#text':'Artist'},image:[{size:'large','#text':img}],'@attr':{nowplaying:'true'}}]}}));},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
 }
 const track=r=>r.last()?.activities.find(a=>a.application_id===APP);
 const checks=[];async function test(name,fn){await fn();checks.push(name);console.log('PASS',name);}
@@ -230,6 +230,9 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   for(const display of ['constructor','__proto__','toString']){
    let r=runtime({settings:{display,shareProfile:'false',albumArt:'false'}});await r.tick(45);let a=track(r);assert.ok(a);assert.equal(a.status_display_type,0);assert.ok(!JSON.stringify(a).includes('test_user'));assert.ok(!r.calls.some(x=>typeof x==='object'));r.unload();
   }
+ });
+ await test('silent settings change during first in-flight poll discards response and refreshes promptly',async()=>{
+  let r=runtime({apiHang:true,settings:{interval:'120'}});await r.tick(6);assert.match(r.report(),/Pending operations: api/);r.settings.username='other_user';r.releaseApi();await r.tick(45);assert.ok(track(r));assert.equal(track(r).details,'One');assert.ok(track(r).metadata.button_urls[0].endsWith('/other_user'));assert.ok(!JSON.stringify(r.frames).includes('Old account'));r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
