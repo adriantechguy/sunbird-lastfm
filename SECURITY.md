@@ -2,7 +2,7 @@
 
 This unofficial plugin is experimental, AI-assisted and has not received an independent professional security audit. It runs in a modified Discord client with the `http`, `discord` and `hooks` permissions. Review the source and the installation URL before granting permissions.
 
-v0.3.9 remains the recommended Windows/macOS-tested version on main. The maintainer reported v0.4.0 publishing Rich Presence with the new application ID. v0.4.1 is a follow-up preview with 42 passing mocked test groups; it still needs live verification. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
+v0.3.9 remains the recommended Windows/macOS-tested version on main. The maintainer reported v0.4.0 publishing Rich Presence with the new application ID. v0.4.2 is a follow-up preview with 45 passing mocked test groups; it still needs live verification. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
 
 ### Permissions
 
@@ -21,7 +21,7 @@ The plugin does not directly read or request your Discord token, password or Las
 - The Discord account and activity settings checks use the signed-in session and include the undocumented legacy settings endpoint. These APIs can change or stop working.
 - Published activity contains track, artist and optional album information, links and an approximate elapsed time. Enabling profile sharing intentionally exposes your Last.fm username to viewers. When optional profile and track buttons are disabled or invalid, a non-personal Last.fm homepage button preserves attribution.
 - Credentials are masked in settings. Sunbird's [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/console.rs) redacts secret values and URL-encoded forms, but complete native logging redaction is not guaranteed. Protect local configuration and never publish it.
-- There is no plugin telemetry or maintainer-controlled collection endpoint. Requests are limited by the plugin to Last.fm and Discord. The setup button opens only the official Last.fm API creation page on explicit user action and includes no credentials.
+- There is no plugin telemetry or maintainer-controlled collection endpoint. Requests are limited by the plugin to Last.fm and Discord. The Create API key and View on GitHub buttons open fixed public URLs on explicit user action, with clipboard/manual fallbacks. Neither includes credentials or starts background requests.
 - Artwork references and asset metadata are cached in memory for up to one hour on success, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin. The reviewed HTTP response interface does not expose response headers, so HTTP cache directives cannot currently be enforced by this plugin.
 
 ### Safeguards and limitations
@@ -54,3 +54,11 @@ Out of scope: defects in the underlying services or host, account enforcement fo
 ### Supply-chain precautions
 
 Use the commit-pinned installation URL and verify the published SHA-256 before importing a local file. Neither a mutable branch nor an ordinary movable tag is an immutable reference. Do not append credentials to an installation URL. The URL installer does not enforce our published checksum. A checksum published in the same repository cannot independently protect against compromise of that repository or its documentation. Prefer independently trusted signed release metadata when available; releases are not currently signed. See [RELEASES.md](RELEASES.md).
+
+### Maintainer application assets
+
+The v0.4.x plugin uses the maintainer-owned application ID `1577714413283049472`. The public verification key is not required. No bot token or OAuth client secret is needed. In the [Discord Developer Portal](https://discord.com/developers/applications), optional original or authorized images can be uploaded under Rich Presence / Art Assets with the exact names `music-large` and `music-small`. API-provided album artwork or text-only presence remains available without named assets. v0.4.0 album artwork and presence were reported working; named assets remain unverified. Deleting or restricting this application can still break presence. No automatic asset upload occurs.
+
+### Service terms and attribution
+
+Use is subject to the [Last.fm API terms](https://www.last.fm/api/tos), brand requirements and applicable service terms. Use non-commercially unless separately authorized. Listening data is attributed to Last.fm with a link, without exposing the username unless profile sharing is enabled. Complete English terms and current brand resources could not be retrieved in the previous review. Do not assume permission to use third-party logos or album artwork; GPL covers software, not these rights.

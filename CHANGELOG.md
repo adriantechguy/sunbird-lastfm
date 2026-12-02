@@ -2,6 +2,12 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 0.4.2 — GitHub shortcut preview
+
+- Add a View on GitHub button to plugin settings with fixed public URL and clipboard/manual fallback.
+- Consolidate README; retain detailed security and release verification documentation.
+- 45 mocked regression groups passed; Rich Presence publishing logic and permissions unchanged. Live testing pending.
+
 ## 0.4.1 — Review follow-up preview
 
 - Verify Last.fm's official November 26 API announcement; clarify that read access requires Pro for the key owner, unlike exempt scrobbling methods.
