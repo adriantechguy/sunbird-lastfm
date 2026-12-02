@@ -1,5 +1,5 @@
 // @description Last.fm Rich Presence with native automatic publishing. GPL-3.0-or-later; no warranty.
-// @version 0.4.3
+// @version 0.4.4-preview
 // @author Community
 // @enabled false
 // @permissions http discord hooks
@@ -50,6 +50,10 @@
   function savePause(){try{phoenix.storage?.set('paused',paused);}catch(_){}}
   const pending=new Map(), rateUntil=new Map();
   const LIMITS={api:262144,settings:262144,identity:65536,proxy:65536,named:262144};
+  // Only internal, fixed error labels reach diagnostics; native errors may contain secrets.
+  class RequestFailure extends Error {
+    constructor(code){super(code);this.code=code;}
+  }
   const validId=v=>typeof v==='string'&&/^\d{17,20}$/.test(v);
   // Count UTF-16 units conservatively and never split a surrogate pair.
   function clean(v){
@@ -177,21 +181,31 @@
       if(pending.get(lane)===job){pending.delete(lane);pendingSince.delete(lane);}
     };
     job.then(release,release);
-    return Promise.race([job,phoenix.sleep(ms).then(()=>{throw Error('Deadline exceeded');})]);
+    return Promise.race([job,phoenix.sleep(ms).then(()=>{throw new RequestFailure('timeout');})]);
   }
   async function jsonBody(r,lane){
-    const raw=await r.text();
-    if(typeof raw!=='string'||raw.length>(LIMITS[lane]||262144))throw Error('Response too large');
-    return JSON.parse(raw);
+    const raw=await r.text(), max=LIMITS[lane]||262144;
+    if(typeof raw!=='string')throw new RequestFailure('invalid');
+    if(raw.length>max)throw new RequestFailure('oversize');
+    // Bound UTF-8 bytes too, not just UTF-16 units. Host has already buffered the response.
+    let bytes=0;
+    for(const ch of raw){const n=ch.codePointAt(0);bytes+=n<=0x7f?1:n<=0x7ff?2:n<=0xffff?3:4;
+      if(bytes>max)throw new RequestFailure('oversize');}
+    try{return JSON.parse(raw);}catch(_){throw new RequestFailure('invalid');}
   }
   function deferRate(lane,delay){rateUntil.set(lane,Math.max(rateUntil.get(lane)||0,Date.now()+delay));}
   async function checkedResponse(r,lane){
     if(r.status===429){
       let delay=120000;
-      try{const j=await jsonBody(r,lane);const sec=Number(j?.retry_after);if(Number.isFinite(sec)&&sec>0)delay=Math.max(delay,sec*1000);if(j?.global===true&&['identity','settings','proxy','named'].includes(lane))deferRate('discord-global',delay);}catch(_){}
-      deferRate(lane,delay);throw Error('Rate limited');
+      try{const j=await jsonBody(r,lane);const sec=Number(j?.retry_after);if(Number.isFinite(sec)&&sec>0)delay=Math.max(delay,Math.min(sec,86400)*1000);if(j?.global===true&&['identity','settings','proxy','named'].includes(lane))deferRate('discord-global',delay);}catch(_){}
+      deferRate(lane,delay);throw new RequestFailure('rate');
     }
-    if(!r.ok)throw Error('HTTP '+Number(r.status));
+    if(!Number.isInteger(r.status)||r.status<200||r.status>=300||r.ok!==true){
+      if(r.status>=300&&r.status<400)throw new RequestFailure('redirect');
+      if(lane==='api'&&[400,401,403,404].includes(r.status))throw new RequestFailure('access');
+      if(r.status>=500&&r.status<600)throw new RequestFailure('service');
+      throw new RequestFailure('http');
+    }
     return r;
   }
   async function requestJSON(lane,request){return jsonBody(await checkedResponse(await request(),lane),lane);}
@@ -246,7 +260,7 @@
       const wasAllowed=privacyAllowed;
       accountAt=Date.now();
       privacyAt=Date.now();
-      privacyAllowed=p?.show_current_game===true && !['invisible','offline'].includes(p?.status);
+      privacyAllowed=p?.show_current_game===true && ['online','idle','dnd'].includes(p?.status);
       authFailures=0;
       if(privacyAllowed && !wasAllowed) due=0;
       authState=privacyAllowed?'Verified: activity sharing enabled':'Blocked: activity sharing off or unknown';
@@ -312,11 +326,17 @@
     if(alive&&e===epoch){if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(k,{value,until:Date.now()+(value?3600000:60000)});}
     return value;
   }
-  async function api(c,method,args){
-    const query=Object.entries({method,format:'json',api_key:c.key,...args}).map(([k,v])=>enc(k)+'='+enc(v)).join('&');
+  async function api(c){
+    const query=Object.entries({method:'user.getrecenttracks',format:'json',api_key:c.key,user:c.user,limit:'1'}).map(([k,v])=>enc(k)+'='+enc(v)).join('&');
     return bounded('api',async()=>{
       const j=await requestJSON('api',()=>phoenix.fetch(API+'?'+query));
-      if(j?.error){if(Number(j.error)===29)deferRate('api',120000);throw Error('Last.fm request failed');}
+      if(j?.error){
+        const code=Number(j.error);
+        if(code===29){deferRate('api',120000);throw new RequestFailure('rate');}
+        if([4,6,9,10,26].includes(code))throw new RequestFailure('access');
+        if([8,11,16].includes(code))throw new RequestFailure('service');
+        throw new RequestFailure('http');
+      }
       if(containsKey(j,c.key))throw Error('Unexpected credential in response');
       return j;
     });
@@ -409,15 +429,25 @@
       pollState='Waiting for activity authorization';
       return;
     }
+    const rate=rateUntil.get('api')||0;
+    if(Date.now()<rate){due=rate;pollState='Last.fm rate limited; waiting to retry';return;}
     polls++;
     try{
-      const j=await api(c,'user.getrecenttracks',{user:c.user,limit:'1'});if(!alive||e!==epoch)return;
+      const j=await api(c);if(!alive||e!==epoch)return;
       const t=parse(j);if(containsKey(t,c.key))throw Error('Unexpected credential in track');
       if(t&&track&&t.name===track.name&&t.artist===track.artist&&t.album===track.album)t.start=track.start;
       if(!t){activity=null;track=null;checked=0;pollState='Nothing currently playing';failures=0;return;}
       const next=await build(t,c,e);if(!alive||e!==epoch)return;track=t;activity=next;
       checked=Date.now();failures=0;pollState=t?'Now playing found':'Nothing currently playing';
-    }catch(_){if(!alive||e!==epoch)return;track=activity=null;checked=0;pollState='Last.fm request failed';due=Date.now()+Math.min(300000,interval()*2**Math.min(++failures,5));}
+    }catch(err){
+      if(!alive||e!==epoch)return;
+      track=activity=null;checked=0;
+      const code=err instanceof RequestFailure?err.code:'unknown';
+      const messages={access:'Last.fm access denied; check username, API key and key owner Pro subscription',rate:'Last.fm rate limited; waiting to retry',service:'Last.fm temporarily unavailable; retrying',timeout:'Last.fm request timed out; retrying',oversize:'Last.fm response too large',invalid:'Last.fm returned invalid JSON',redirect:'Last.fm returned an unexpected redirect',http:'Last.fm request failed'};
+      pollState=messages[code]||'Last.fm request failed';
+      const backoff=Math.min(300000,interval()*2**Math.min(++failures,5));
+      due=Math.max(Date.now()+(code==='access'?300000:backoff),rateUntil.get('api')||0);
+    }
   }
   if(desktop&&typeof phoenix.gateway?.onSend==='function'){
     try{removeHook=phoenix.gateway.onSend(3,p=>{
@@ -478,7 +508,7 @@
     }
   }
   async function report(){
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Application: '+(!applicationReady()?'Invalid or changed; reload required':APP===DEFAULT_APP?'Default':'Custom'),'License: GPL-3.0-or-later; no warranty','Version: 0.4.3'].join('\n')});
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Application: '+(!applicationReady()?'Invalid or changed; reload required':APP===DEFAULT_APP?'Default':'Custom'),'License: GPL-3.0-or-later; no warranty','Version: 0.4.4-preview'].join('\n')});
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
