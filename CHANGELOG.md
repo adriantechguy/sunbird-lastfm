@@ -2,7 +2,7 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 0.3.8 — Preview
+## 0.3.8 — Experimental
 
 ### Reliability and efficiency
 
@@ -16,9 +16,11 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 ### Security and testing
 
+- Pin installation links to exact commits and publish SHA-256 checksums in [RELEASES.md](RELEASES.md).
+
 - Retain artwork allowlists, masked settings, account binding, opt-in publishing, activity conflict checks, and the established Rich Presence payload.
 - Clarify local JSON credential storage, host-level logging limits, cached authorization, and the external application ID dependency.
-- All 28 local mocked regression test groups passed. Live preview verification is pending.
+- All 30 local mocked regression test groups passed, including indefinitely stalled identity lookup and automatic clearing after a slow lookup settles. Live verification is pending.
 - True cancellation of stalled host operations, guaranteed remote clearing, and precise elapsed playback time are not available through the verified APIs.
 
 ## 0.3.7

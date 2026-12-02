@@ -10,7 +10,7 @@ This plugin is experimental. Review the source and trust the installation URL be
 | Discord | Check the signed-in account and activity-sharing preference, resolve artwork and request native presence updates. |
 | Hooks | Add the plugin's activity to outgoing presence frames. This permission grants broad access in Sunbird. |
 
-The plugin does not request your Discord token, password or Last.fm shared secret. It does not download or execute additional code.
+The plugin does not directly read or request your Discord token, password or Last.fm shared secret. It **does make authenticated requests and invoke native presence commands as your signed-in Discord account**, through Phoenix's existing session. It does not download or execute additional code. Granting the Discord and Hooks permissions is a significant trust decision.
 
 ### Data handling
 
@@ -33,8 +33,8 @@ The plugin does not request your Discord token, password or Last.fm shared secre
 
 The plugin currently uses the public application ID and artwork assets referenced by Vencord's MusicRichPresence. The application is not controlled by this project; asset changes or removal can affect appearance and functionality. A dedicated application is not included in this update.
 
-The source has been reviewed with ChatGPT and Claude, and the preview has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs and prior Windows behavior have been checked, but this preview still requires live validation.
+The source has been reviewed with ChatGPT and Claude, and the current version has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs and prior Windows behavior have been checked, but v0.3.8 still requires live validation.
 
 ### Reporting a vulnerability
 
-Report suspected vulnerabilities privately to the maintainer where possible. Do not post real API keys, tokens, account identifiers, private configuration, unredacted screenshots or debug logs. Rotate exposed credentials. If sharing diagnostics, remove personal information and any listening details you wish to keep private.
+Use [GitHub's Security Advisories page](https://github.com/adriantechguy/sunbird-lastfm/security/advisories) to report vulnerabilities privately if the **Report a vulnerability** option is enabled. Otherwise, request a private contact method from the maintainer without publicly disclosing vulnerability details. Do not post real API keys, tokens, account identifiers, private configuration, unredacted screenshots or debug logs. Rotate exposed credentials. If sharing diagnostics, remove personal information and any listening details you wish to keep private.

@@ -78,5 +78,11 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
    let r=runtime({apiBody:{recenttracks:{track:[{name:'A/B',artist:{'#text':'Artist'},album:{'#text':'Album'},url,'@attr':{nowplaying:'true'}}]}}});await r.tick(45);assert.equal(track(r).details_url,url.startsWith('http://www.last.fm/')?'https://www.last.fm/music/Artist/_/A%252FB':'https://www.last.fm/music/Artist/_/A%2FB');assert.equal(track(r).metadata.button_urls[1],track(r).details_url);r.unload();
   }
  });
+ await test('permanently stalled account lookup blocks unsafe clearing without duplicate requests',async()=>{
+  let r=runtime();await r.tick(25);assert.ok(track(r));r.state.meHang=true;await r.tick(15);let m=r.meCount(),n=r.count();r.press('stop');await r.tick(600);assert.equal(r.meCount(),m);assert.equal(r.count(),n);assert.match(r.report(),/Pending operations: me/);assert.match(r.report(),/Clear pending: true/);r.emit();assert.equal(track(r),undefined);r.unload();
+ });
+ await test('pause clears automatically after slow owner lookup recovers without a natural frame',async()=>{
+  let r=runtime();await r.tick(25);assert.ok(track(r));r.state.meHang=true;await r.tick(10);let n=r.count();r.press('stop');await r.tick(25);assert.equal(r.count(),n);r.releaseMe();await r.tick(90);assert.equal(track(r),undefined);assert.ok(r.count()>n);r.unload();
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
