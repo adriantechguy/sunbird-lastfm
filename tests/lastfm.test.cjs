@@ -11,7 +11,7 @@ function runtime(opts={}){
  let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, opened=[], copied=[], toasts=[];
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
  const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true,interval:'15'});Object.assign(settings,opts.settings||{});return settings;}},
- gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
+ gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);if(opts.hookFails)throw Error('Hook unavailable');hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
  fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
@@ -212,6 +212,23 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   for(const interval of ['45','90','120']){
    let r=runtime({settings:{interval}});await r.tick(25);assert.ok(track(r));r.state.privacy=false;r.event('settings');await r.tick(15);assert.equal(track(r),undefined);let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(150);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);r.unload();
    r=runtime({settings:{interval}});await r.tick(25);assert.ok(track(r));r.press('stop');await r.tick(10);assert.equal(track(r),undefined);r.unload();
+  }
+ });
+ await test('silent changes to sensitive settings immediately suppress cached presence',async()=>{
+  for(const [setting,value] of [['shareProfile',false],['albumArt',false],['username','other_user'],['apiKey','b'.repeat(32)]]){
+   let r=runtime({settings:{interval:'120'}});await r.tick(25);assert.ok(track(r));r.settings[setting]=value;r.emit();assert.equal(track(r),undefined);await r.tick(50);assert.ok(track(r));
+   if(setting==='shareProfile')assert.ok(!JSON.stringify(track(r)).includes('test_user'));
+   if(setting==='albumArt')assert.ok(!track(r).assets?.large_image?.startsWith('mp:'));
+   if(setting==='username')assert.ok(track(r).metadata.button_urls[0].endsWith('/other_user'));
+   r.unload();
+  }
+ });
+ await test('missing gateway hook stops network activity and reports unavailable publishing',async()=>{
+  let r=runtime({hookFails:true});await r.tick(120);assert.equal(r.calls.length,0);assert.equal(r.meCount(),0);assert.match(r.report(),/Presence hook unavailable/);r.unload();
+ });
+ await test('malformed display settings fall back to heading and invalid opt-in values do not expose profile or art',async()=>{
+  for(const display of ['constructor','__proto__','toString']){
+   let r=runtime({settings:{display,shareProfile:'false',albumArt:'false'}});await r.tick(45);let a=track(r);assert.ok(a);assert.equal(a.status_display_type,0);assert.ok(!JSON.stringify(a).includes('test_user'));assert.ok(!r.calls.some(x=>typeof x==='object'));r.unload();
   }
  });
  console.log(`${checks.length} test groups passed`);
