@@ -25,7 +25,7 @@ function runtime(opts={}){
  vm.runInContext(src,context);
  async function flush(){for(let j=0;j<12;j++)await Promise.resolve();}
  async function tick(seconds){for(let i=0;i<seconds;i++){time+=1000;let ready=waiters.filter(x=>x.at<=time);waiters=waiters.filter(x=>x.at>time);for(const x of ready)x.resolve();await flush();}await flush();}
- return {state,settings,schema,calls,frames,logs,opened,copied,toasts,emit,tick,unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),listenerCount:()=>Object.keys(handlers).length,meCount:()=>meCount,releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},releaseApi:()=>{state.apiHang=false;resolveApi?.(response({recenttracks:{track:[{name:'Old account',artist:{'#text':'Artist'},image:[{size:'large','#text':img}],'@attr':{nowplaying:'true'}}]}}));},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
+ return {state,settings,schema,calls,frames,logs,opened,copied,toasts,emit,tick,now:()=>time,jump:seconds=>{time+=seconds*1000;},unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),listenerCount:()=>Object.keys(handlers).length,meCount:()=>meCount,releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},releaseApi:()=>{state.apiHang=false;resolveApi?.(response({recenttracks:{track:[{name:'Old account',artist:{'#text':'Artist'},image:[{size:'large','#text':img}],'@attr':{nowplaying:'true'}}]}}));},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
 }
 const track=r=>r.last()?.activities.find(a=>a.application_id===APP);
 const checks=[];async function test(name,fn){await fn();checks.push(name);console.log('PASS',name);}
@@ -290,6 +290,27 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('privacy policy opens only on explicit action and never shares credentials',async()=>{
   let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('privacyPolicy');assert.equal(r.opened[0],'https://github.com/adriantechguy/sunbird-lastfm/blob/2330e713bdee96161bc448e3a507876369967e9d/PRIVACY.md');assert.equal(r.calls.length,0);r.unload();
+ });
+ await test('timer estimates a newly observed transition between polls and remains stable on artwork changes',async()=>{
+  let r=runtime({settings:{interval:'15'}});await r.tick(25);r.emit();let initial=track(r).timestamps.start;
+  r.state.song='Two';await r.tick(20);r.emit();let next=track(r).timestamps.start;assert.ok(next>initial);assert.ok(r.now()-next>=7500);assert.match(r.report(),/Timer: Estimated between polls/);
+  r.state.art=img.replace('c'.repeat(32),'d'.repeat(32));await r.tick(20);r.emit();assert.equal(track(r).timestamps.start,next);r.unload();
+ });
+ await test('timer estimates transitions from confirmed idle but not after sleep or failed polls',async()=>{
+  let r=runtime({song:null,settings:{interval:'15'}});await r.tick(25);r.state.song='One';await r.tick(20);r.emit();assert.ok(track(r));assert.match(r.report(),/Timer: Estimated between polls/);
+  let old=track(r).timestamps.start;r.jump(600);await r.tick(25);r.emit();assert.ok(track(r).timestamps.start>old+500000);assert.match(r.report(),/Timer: Since detection/);
+  r.state.apiStatus=503;await r.tick(25);r.emit();assert.equal(track(r),undefined);r.state.apiStatus=200;await r.tick(45);r.emit();assert.ok(track(r));assert.match(r.report(),/Timer: Since detection/);r.unload();
+ });
+ await test('timer resets on privacy loss and remains optional',async()=>{
+  let r=runtime();await r.tick(25);r.emit();assert.ok(track(r),'initial presence');let old=track(r).timestamps.start;r.state.privacy=false;r.state.settingsResponse={show_current_game:false,status:'online'};await r.tick(60);r.emit();assert.equal(track(r),undefined);
+  r.state.privacy=true;r.state.settingsResponse={show_current_game:true,status:'online'};await r.tick(90);r.emit();assert.ok(track(r),'recovery: '+r.report());assert.ok(track(r).timestamps.start>old+40000);assert.match(r.report(),/Timer: Since detection/);
+  r.set('elapsed',false);await r.tick(45);r.emit();assert.ok(track(r),'presence with timer disabled: '+r.report());assert.equal(track(r).timestamps,undefined);r.unload();
+ });
+ await test('24-hour simulated default 15-second polling with artwork enabled',async()=>{
+  let r=runtime({settings:{interval:'15'}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
+  const polls=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,ids=r.calls.filter(x=>x==='/users/@me').length,privacy=r.calls.filter(x=>x==='/users/@me/settings').length,proxy=r.calls.filter(x=>typeof x==='object').length;
+  assert.ok(polls>=5700&&polls<=5800);assert.ok(ids<750);assert.ok(privacy<3000);assert.ok(r.count()<60);assert.ok(proxy<=30);
+  console.log('24h at 15s:',polls,'Last.fm polls;',ids,'REST identities;',privacy,'privacy checks;',proxy,'artwork proxy requests;',r.count(),'native calls');r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
