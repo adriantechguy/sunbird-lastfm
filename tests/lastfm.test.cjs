@@ -10,7 +10,7 @@ const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>t
 function runtime(opts={}){
  let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, opened=[], copied=[], toasts=[];
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
- const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false});Object.assign(settings,opts.settings||{});return settings;}},
+ const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true});Object.assign(settings,opts.settings||{});return settings;}},
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
@@ -114,7 +114,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   let r=runtime({settings:{format:'custom',customName:key}});await r.tick(45);assert.equal(track(r),undefined);assert.ok(!JSON.stringify([r.report(),r.logs,r.frames,r.toasts]).includes(key));r.unload();
  });
  await test('Last.fm attribution is present without exposing the profile when optional buttons are off',async()=>{
-  let r=runtime({settings:{shareProfile:false,trackLink:false,clickable:false}});await r.tick(45);let a=track(r);assert.deepEqual(a.buttons,['Last.fm']);assert.deepEqual(a.metadata.button_urls,['https://www.last.fm/']);assert.ok(!JSON.stringify(a).includes('test_user'));r.unload();
+  let r=runtime({settings:{shareProfile:false,trackLink:false,clickable:false}});await r.tick(45);let a=track(r);assert.deepEqual(a.buttons,['Last.fm']);assert.deepEqual(a.metadata.button_urls,['https://www.last.fm/music/Artist/_/One']);assert.ok(!JSON.stringify(a).includes('test_user'));r.unload();
  });
  await test('remove invisible bidi marks and BOM without damaging legitimate emoji sequences',async()=>{
   let r=runtime({song:'A\u061c\u200e\u200f\ufeffB👩‍🎤',settings:{format:'song'}});await r.tick(45);assert.equal(track(r).details,'AB👩‍🎤');assert.equal(track(r).name,'AB👩‍🎤');assert.ok(!/[\u061c\u200e\u200f\ufeff]/.test(r.report()));r.unload();
@@ -170,6 +170,9 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   for(const status of ['unknown',undefined,'offline','invisible']){
    let r=runtime({settingsResponse:{show_current_game:true,status}});await r.tick(60);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,0);assert.match(r.report(),/Blocked/);r.unload();
   }
+ });
+ await test('album art defaults off and disabled artwork never sends a proxy request',async()=>{
+  let r=runtime({settings:{albumArt:false}});assert.equal(r.schema.albumArt.default,false);await r.tick(45);assert.ok(track(r));assert.ok(!r.calls.some(x=>typeof x==='object'));r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
