@@ -10,11 +10,11 @@ const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>t
 function runtime(opts={}){
  let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, opened=[], copied=[], toasts=[];
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
- const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true});Object.assign(settings,opts.settings||{});return settings;}},
+ const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,albumArt:true,interval:'16'});Object.assign(settings,opts.settings||{});return settings;}},
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
- fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});if(state.apiThrows)throw Error('Failed request: '+url);return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
+ fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(/^https:\/\/discord\.com\/api\/v10\/oauth2\/applications\/[0-9]{17,20}\/assets$/.test(url))return response(state.namedBody??[{name:'music-large',id:ID},{name:'music-small',id:OTHER}],state.namedStatus||200);throw Error('Unexpected URL');},
  discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
  post:async(url,body)=>{calls.push({url,body});return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
@@ -188,13 +188,25 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   await r.tick(45);assert.equal(track(r),undefined);assert.ok(!JSON.stringify([r.frames,r.report()]).includes(encoded));r.unload();
  });
  await test('24-hour simulated listening session with periodic track changes',async()=>{
-  let r=runtime({settings:{albumArt:false}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
+  let r=runtime({settings:{albumArt:false,interval:'30'}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
   let polls=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;
   let ids=r.calls.filter(x=>x==='/users/@me').length,privacy=r.calls.filter(x=>x==='/users/@me/settings').length;
-  assert.ok(polls<5500&&polls>4000);assert.ok(ids<750);assert.ok(privacy<3000);
+  assert.ok(polls>=2800&&polls<=2900);assert.ok(ids<750);assert.ok(privacy<3000);
   assert.ok(r.count()<60);assert.ok(!r.calls.some(x=>typeof x==='object'));
   console.log('24h simulated:',polls,'Last.fm polls;',ids,'REST identities;',privacy,'privacy checks;',r.count(),'native calls');
   r.press('stop');await r.tick(45);assert.equal(track(r),undefined);r.unload();
+ });
+ await test('refresh interval defaults to 30 seconds and invalid saved intervals fall back safely',async()=>{
+  for(const [value,low,high] of [['16',36,39],['30',19,21],['60',9,11],['constructor',19,21],['__proto__',19,21],['unexpected',19,21]]){
+   let r=runtime({settings:{interval:value}});assert.equal(r.schema.interval.default,'30');await r.tick(600);
+   const n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;assert.ok(n>=low&&n<=high,'interval '+value+' polls '+n);assert.ok(track(r));r.unload();
+  }
+ });
+ await test('pause clears promptly even inside publication cooldown',async()=>{
+  let r=runtime({settings:{interval:'30'}});await r.tick(12);assert.ok(track(r));let n=r.count();r.press('stop');await r.tick(10);assert.equal(track(r),undefined);assert.equal(r.count(),n+1);r.unload();
+ });
+ await test('HTTP 429 establishes cooldown even while response body is stalled',async()=>{
+  let r=runtime({apiStatus:429,apiBodyHang:true});await r.tick(25);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,1);r.press('refresh');await r.tick(60);assert.match(r.report(),/rate limited/);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,1);r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
