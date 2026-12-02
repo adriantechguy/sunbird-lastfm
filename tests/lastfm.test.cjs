@@ -234,5 +234,12 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('silent settings change during first in-flight poll discards response and refreshes promptly',async()=>{
   let r=runtime({apiHang:true,settings:{interval:'120'}});await r.tick(6);assert.match(r.report(),/Pending operations: api/);r.settings.username='other_user';r.releaseApi();await r.tick(45);assert.ok(track(r));assert.equal(track(r).details,'One');assert.ok(track(r).metadata.button_urls[0].endsWith('/other_user'));assert.ok(!JSON.stringify(r.frames).includes('Old account'));r.unload();
  });
+ await test('unchanged tracks reuse activity while still polling and retrying assets',async()=>{
+  let r=runtime({settings:{interval:'15'}});await r.tick(600);let d=r.report(),p=Number(d.match(/Polls: (\d+)/)[1]),b=Number(d.match(/Activity builds: (\d+)/)[1]);assert.ok(p>=39);assert.ok(b>=7&&b<=11,'builds '+b);assert.ok(b<p/2);assert.ok(track(r));r.state.song='Two';await r.tick(45);assert.equal(track(r).details,'Two');r.unload();
+  r=runtime({namedStatus:503,art:'',settings:{interval:'15'}});await r.tick(25);assert.ok(track(r));assert.equal(track(r).assets,undefined);r.state.namedStatus=200;await r.tick(120);assert.equal(track(r).assets.large_image,ID);r.unload();
+ });
+ await test('same title with changed artwork rebuilds immediately instead of using old asset',async()=>{
+  let r=runtime({settings:{interval:'15'}});await r.tick(25);let before=track(r).assets.large_image;r.state.art=img.replace('c'.repeat(32),'d'.repeat(32));await r.tick(45);assert.ok(track(r).assets.large_image!==before);r.unload();
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
