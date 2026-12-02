@@ -187,5 +187,14 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   let r=runtime({apiBody:{recenttracks:{track:[{name:'100% real',artist:{'#text':'Artist'},album:{'#text':'Album'},url:'https://www.last.fm/music/Artist/_/'+encoded,'@attr':{nowplaying:'true'}}]}}});
   await r.tick(45);assert.equal(track(r),undefined);assert.ok(!JSON.stringify([r.frames,r.report()]).includes(encoded));r.unload();
  });
+ await test('24-hour simulated listening session with periodic track changes',async()=>{
+  let r=runtime({settings:{albumArt:false}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
+  let polls=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;
+  let ids=r.calls.filter(x=>x==='/users/@me').length,privacy=r.calls.filter(x=>x==='/users/@me/settings').length;
+  assert.ok(polls<5500&&polls>4000);assert.ok(ids<750);assert.ok(privacy<3000);
+  assert.ok(r.count()<60);assert.ok(!r.calls.some(x=>typeof x==='object'));
+  console.log('24h simulated:',polls,'Last.fm polls;',ids,'REST identities;',privacy,'privacy checks;',r.count(),'native calls');
+  r.press('stop');await r.tick(45);assert.equal(track(r),undefined);r.unload();
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
