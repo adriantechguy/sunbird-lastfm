@@ -19,21 +19,36 @@ The 0.4.4-hardened label identifies the original tested v0.4.4 snapshot; its int
 
 ## Pre-repository development history
 
-The following builds were developed before the public repository was created. These are historical records, not supported downloads. Original private artifacts, configuration, account data, credentials, logs and conversation transcripts have not been published as part of this archive.
+The following builds were developed before the public repository was created. Recovered source is archived for historical reference only; do not install these obsolete builds. The archived JavaScript retains the original implementation and version metadata, with GPLv3 license text, attribution and archival warnings added. Credential settings have blank defaults; source was reviewed for embedded credentials and personal data. Old public application IDs are historical references, not authorization to use another application's assets. Private configuration, account data, credentials, logs and conversation transcripts are not included.
 
 | Version | Source | Milestone |
 | --- | --- | --- |
-| 0.3.6 | Not published | Further account and privacy verification, request deadlines, rate-limit handling, authorization invalidation and artwork URL validation. |
-| 0.3.5 | Not published | Authorization and privacy safeguards, bounded requests and artwork/publishing improvements. |
-| 0.3.4 | Not published | Desktop-tested revision of the automatic presence implementation. |
-| 0.3.3 | Not published | Rollback to the working v0.3.1 behavior after the button regression. |
-| 0.3.2 | Not published | Experimental button changes; a regression prompted the subsequent rollback. |
-| 0.3.1 | Not published | Working automatic desktop presence and clearing, album metadata, artwork and elapsed timer. |
+| 0.3.6 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.6/lastfm-rich-presence.js) | Further account and privacy verification, request deadlines, rate-limit handling, authorization invalidation and artwork URL validation. |
+| 0.3.5 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.5/lastfm-rich-presence.js) | Authorization and privacy safeguards, bounded requests and artwork/publishing improvements. |
+| 0.3.4 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.4/lastfm-rich-presence.js) | Desktop-tested revision of the automatic presence implementation. |
+| 0.3.3 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.3/lastfm-rich-presence.js) | Rollback to the working v0.3.1 behavior after the button regression. |
+| 0.3.2 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.2/lastfm-rich-presence.js) | Experimental button changes; a regression prompted the subsequent rollback. |
+| 0.3.1 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.1/lastfm-rich-presence.js) | Working automatic desktop presence and clearing, album metadata, artwork and elapsed timer. |
 | 0.2.1 | Not published | Recorded artwork fixes and native-command diagnostics; original source not recovered for verification. |
-| 0.2.0 | Not published | Expanded visual presentation, album artwork, links and diagnostics; automatic publishing was still limited. |
-| 0.1.0 | Not published | Initial proof of concept: Last.fm now-playing, experimental desktop presence and local mobile preview. |
+| 0.2.0 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.2.0/lastfm-rich-presence.js) | Expanded visual presentation, album artwork, links and diagnostics; automatic publishing was still limited. |
+| 0.1.0 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.1.0/lastfm-rich-presence.js) | Initial proof of concept: Last.fm now-playing, experimental desktop presence and local mobile preview. |
 
-The v0.1.0, v0.2.0 and v0.3.1–v0.3.6 version labels were verified from preserved development files. The v0.2.1 entry is supported by the development record only. No separate v0.3.0 artifact was verified; numbering gaps are not assumed to be releases. The repository's first publicly archived plugin version is v0.3.7. Intermediate builds with the same version number are not treated as distinct releases. Use the current stable source rather than these historical development builds.
+The v0.1.0, v0.2.0 and v0.3.1–v0.3.6 sources were recovered from preserved development files and archived with notices. The v0.2.1 entry is supported by the development record only. No separate v0.3.0 artifact was verified; numbering gaps are not assumed to be releases. v0.3.7 was the first version originally committed to the public repository. Earlier source was archived retrospectively. Intermediate builds with the same version number are not treated as distinct releases. Use the current stable source rather than these historical development builds.
+
+### Historical source integrity
+
+Archived files are pinned to commit `5018d31a7538e203bb5175eb1ef8e762c1a3b7a3`. These hashes refer to the licensed archival copies, not the original private file bytes.
+
+| Version | SHA-256 |
+| --- | --- |
+| 0.3.6 | `7f738b66a5ab406e92178de8eb917f6128f03a6e2ad28cdb01243b4975b64850` |
+| 0.3.5 | `63f4c41ea9239b7b4fcb3d20477b8264bd6bcbbb7879829b4fed39a8eda18b0d` |
+| 0.3.4 | `63c6ff1106f7f0543e2667fe217adf3816ab76a4965b268f84b4d9b0940c7f65` |
+| 0.3.3 | `d3d37fcbf7dace5aa5e0cf5bf1a802cfbfaed8b068fe5b27eb39dbc8435b996a` |
+| 0.3.2 | `a678346b6ebc4d333c1c7be27eb49f8580b11302819d2634d869cc0fef527071` |
+| 0.3.1 | `c0212e99981b3cf8788f3954d13a3e3e48aba19ca26058bc5ae604bc156274e8` |
+| 0.2.0 | `42731b7044109041aa79d2c0f2976fe7d5790e1e389b0e7d9ef9410b5d3b5e2b` |
+| 0.1.0 | `f58c869b90d53349a04a90db0897618f3cfd112e4bb66dc35f47315c5ba7b293` |
 
 ## SHA-256
 
