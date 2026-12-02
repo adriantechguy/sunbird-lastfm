@@ -277,5 +277,19 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('settings retain preference keys and place publishing controls before appearance',async()=>{
   let r=runtime({settings:{publish:false}}),keys=Object.keys(r.schema);assert.ok(keys.indexOf('publish')<keys.indexOf('format'));assert.ok(keys.indexOf('interval')<keys.indexOf('format'));assert.ok(keys.indexOf('customName')===keys.indexOf('format')+1);assert.ok(keys.indexOf('applicationId')>keys.indexOf('shareProfile'));assert.equal(r.schema.apiKey.type,'secret');assert.equal(r.schema.applicationId.type,'secret');r.unload();
  });
+ await test('authorized application logo falls back to alternate names or sole small logo',async()=>{
+  for(const name of ['lastfm-large','lastfm-small','logo','LASTFM','music-small']){
+   let r=runtime({art:'',namedBody:[{name,id:ID}]});await r.tick(45);assert.equal(track(r).assets.large_image,ID);assert.equal(track(r).assets.large_text,'Album');assert.match(r.report(),/Application asset resolved/);r.unload();
+  }
+ });
+ await test('one available logo is reused as small icon when album cover resolves',async()=>{
+  let r=runtime({namedBody:[{name:'lastfm-large',id:ID}]});await r.tick(45);assert.ok(track(r).assets.large_image.startsWith('mp:'));assert.equal(track(r).assets.small_image,ID);r.unload();
+ });
+ await test('manual numeric logo asset avoids failed discovery and invalid values fall back safely',async()=>{
+  let r=runtime({art:'',namedStatus:403,settings:{logoAssetId:OTHER}});await r.tick(45);assert.equal(track(r).assets.large_image,OTHER);assert.ok(!r.calls.some(x=>typeof x==='string'&&x.includes('/assets')));r.set('logoAssetId','https://evil.example/');await r.tick(45);assert.equal(track(r).assets,undefined);r.unload();
+ });
+ await test('privacy policy opens only on explicit action and never shares credentials',async()=>{
+  let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('privacyPolicy');assert.equal(r.opened[0],'https://github.com/adriantechguy/sunbird-lastfm/blob/2330e713bdee96161bc448e3a507876369967e9d/PRIVACY.md');assert.equal(r.calls.length,0);r.unload();
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
