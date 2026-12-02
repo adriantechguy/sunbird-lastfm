@@ -146,4 +146,8 @@ See [CHANGELOG.md](CHANGELOG.md) for version history. A software license has not
 
 ## Credits
 
-Inspired by [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence). This project is unofficial and is not affiliated with Discord, Sunbird, Last.fm, Vencord or Equicord.
+This plugin was developed using [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) as its primary implementation reference. Its activity formatting, settings design, artwork handling and Rich Presence metadata were heavily informed by that project and adapted for Sunbird's Phoenix runtime.
+
+Full credit to the original MusicRichPresence authors (Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu), Vendicated and the Vencord contributors for their work. The upstream plugin is distributed under the [GNU General Public License, version 3 or later](https://github.com/Vendicated/Vencord/blob/main/LICENSE).
+
+This is an unofficial adaptation, not an official Vencord port. It is not affiliated with Discord, Sunbird, Last.fm, Vencord or Equicord.
