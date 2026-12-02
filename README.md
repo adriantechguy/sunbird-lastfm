@@ -14,10 +14,10 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4959b481a21cf1477536c62be00a2e43f777a661/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/5924db577898685e22432d3730b1abd67be086f1/lastfm-rich-presence.js
 ```
 
-[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/4959b481a21cf1477536c62be00a2e43f777a661/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Stable v0.4.3](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js)
+[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/5924db577898685e22432d3730b1abd67be086f1/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Stable v0.4.3](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js)
 
 A commit pin prevents later branch changes from altering the file; the installer does not enforce its checksum. You can also import a verified local file. Never put credentials in an install URL.
 
@@ -39,7 +39,7 @@ A commit pin prevents later branch changes from altering the file; the installer
 | --- | --- |
 | Publish / profile sharing / descriptive track button | Off |
 | Clickable metadata / listening status / elapsed timer | On |
-| Album cover | Off (new installations) |
+| Album cover | Automatic when available |
 | Application icon | On |
 | Hide with other music / other activity | On / Off |
 | Heading / status display | Song - artist / Heading |
@@ -59,11 +59,11 @@ If activity is missing, check Last.fm key access, now-playing status, Discord sh
 
 Publishing is opt-in, with account and global privacy checks. No plugin telemetry, direct Discord token reads or profile scraping. The host stores masked settings without application-level encryption; the API key is sent over HTTPS in the Last.fm query. Per-server privacy and native clearing cannot be guaranteed.
 
-Use your own authorized key and artwork; non-commercial use unless separately authorized. [Last.fm API terms](https://www.last.fm/api/tos) and brand/approval requirements still need clarification. [Security details and limitations](SECURITY.md) · [Report a vulnerability privately](https://github.com/adriantechguy/sunbird-lastfm/security/advisories).
+Album covers are included automatically when available and their validated URLs may be sent to Discord. If you cannot authorize this use, leave publishing disabled. Use your own authorized key and artwork; non-commercial use unless separately authorized. [Last.fm API terms](https://www.last.fm/api/tos) and brand/approval requirements still need clarification. [Security details and limitations](SECURITY.md) · [Report a vulnerability privately](https://github.com/adriantechguy/sunbird-lastfm/security/advisories).
 
 ## Development
 
-v0.4.4 is finalized for maintainer validation on this branch; stable promotion is pending. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **69 mocked regression groups passed in an adapted V8 harness**; native Node.js, CI and live v0.4.4 results remain unverified.
+v0.4.4 is finalized for maintainer validation on this branch; stable promotion is pending. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **73 mocked regression groups passed in an adapted V8 harness**; native Node.js, CI and live v0.4.4 results remain unverified.
 
 ```sh
 node --check lastfm-rich-presence.js
