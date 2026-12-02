@@ -9,7 +9,6 @@
 // Upstream reference: Vencord MusicRichPresence (https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence).
 // Upstream copyright notice: Copyright (c) 2022 Sofia Lima.
 // MusicRichPresence authors: Rini, Ven, angelcube, RuiNtD, blahajZip, archeruwu; Vencord contributors.
-// Copyright (c) 2026 adriantechguy (copyrightable modifications only).
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
