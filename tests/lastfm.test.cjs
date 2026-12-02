@@ -1,0 +1,53 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'..','lastfm-rich-presence.js'),'utf8');
+const ID='123456789012345678', OTHER='234567890123456789', APP='1108588077900898414';
+const key='a'.repeat(32), img='https://lastfm-img.freetls.fastly.net/i/u/174s/'+ 'c'.repeat(32)+'.png';
+const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>typeof body==='string'?body:JSON.stringify(body)});
+function runtime(opts={}){
+ let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0;
+ const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
+ const p={platform:'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false});Object.assign(settings,opts.settings||{});return settings;}},
+ gateway:{ready:'ready',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;},onUnload(fn){unload=fn;},
+ sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
+ log:{warn(x){logs.push(x);}},ui:{toast(){},showSheet(x){lastReport=x.text;return Promise.resolve();}},commands:{register(){return ()=>{};}},
+ fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
+ if(url.startsWith('https://www.last.fm/user/'))return response(state.html||'');
+ if(url===`https://discord.com/api/v10/oauth2/applications/${APP}/assets`)return response([{name:'lastfm-large',id:ID},{name:'lastfm-small',id:OTHER}]);throw Error('Unexpected URL');},
+ discord:{me:async()=>({id:state.id}),get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
+ post:async(url,body)=>{calls.push({url,body});return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
+ command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;if(state.nativeHang)return new Promise(()=>{});return emit();}}
+ };
+ function emit(){let original={status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(JSON.parse(JSON.stringify(output)));return null;}
+ const context=vm.createContext({phoenix:p,Date:class extends Date{static now(){return time;}}});
+ vm.runInContext(src,context);
+ async function flush(){for(let j=0;j<12;j++)await Promise.resolve();}
+ async function tick(seconds){for(let i=0;i<seconds;i++){time+=1000;let ready=waiters.filter(x=>x.at<=time);waiters=waiters.filter(x=>x.at>time);for(const x of ready)x.resolve();await flush();}await flush();}
+ return {state,settings,schema,calls,frames,logs,emit,tick,unload:()=>unload(),event:x=>handlers[x]?.(),press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
+}
+const track=r=>r.last()?.activities.find(a=>a.application_id===APP);
+const checks=[];async function test(name,fn){await fn();checks.push(name);console.log('PASS',name);}
+(async()=>{
+ await test('automatic publish, valid artwork, legacy buttons, song change, stop and preserve unrelated activity',async()=>{let r=runtime();r.state.other=[{name:'Other',type:0,application_id:OTHER}];await r.tick(25);let a=track(r);assert.equal(a.details,'One');assert.deepEqual(a.buttons,['Last.FM Profile','View track']);assert.equal(a.metadata.button_urls[0],'https://www.last.fm/user/test_user');assert.ok(a.assets.large_image.startsWith('mp:'));assert.equal(a.assets.small_image,OTHER);assert.equal(r.last().activities[0].name,'Other');r.state.song='Two';await r.tick(50);assert.equal(track(r).details,'Two');r.state.song=null;await r.tick(50);assert.equal(track(r),undefined);assert.equal(r.last().activities[0].name,'Other');r.unload();});
+ await test('privacy false or missing fails closed',async()=>{for(let opts of [{privacy:false},{settingsResponse:{status:'online'}},{settingsStatus:404}]){let r=runtime(opts);await r.tick(45);assert.equal(r.count(),0);r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Blocked/);r.unload();}});
+ await test('privacy revocation passes through a native frame',async()=>{let r=runtime();await r.tick(25);assert.ok(track(r));r.state.privacy=false;r.event('settings');r.emit();assert.equal(track(r),undefined);await r.tick(40);assert.match(r.report(),/Blocked/);r.unload();});
+ await test('privacy revocation clears automatically without synthetic presence trigger',async()=>{let r=runtime();await r.tick(25);assert.ok(track(r));r.state.privacy=false;r.event('settings');await r.tick(45);assert.equal(track(r),undefined);assert.ok(r.count()>=2);r.unload();});
+ await test('privacy endpoint failure clears previously published activity',async()=>{let r=runtime();await r.tick(25);assert.ok(track(r));r.state.settingsStatus=404;r.event('settings');await r.tick(50);assert.equal(track(r),undefined);assert.match(r.report(),/Blocked/);r.unload();});
+ await test('missing signed-in identity or REST identity mismatch fails closed',async()=>{for(let opts of [{id:''},{restId:OTHER}]){let r=runtime(opts);await r.tick(45);r.emit();assert.equal(track(r),undefined);assert.equal(r.count(),0);r.unload();}});
+ await test('automatically detects either signed-in account without a manual ID',async()=>{for(let opts of [{},{id:OTHER,restId:OTHER}]){let r=runtime(opts);assert.ok(!('accountId' in r.schema));assert.ok(!('applicationId' in r.schema));assert.ok(!('automatic' in r.schema));assert.equal(r.schema.username.type,'secret');assert.equal(r.schema.apiKey.type,'secret');await r.tick(45);assert.ok(track(r));assert.match(r.report(),/Account automatically detected: true/);r.unload();}});
+ await test('account change invalidates authorization and prevents further native publishing',async()=>{let r=runtime();await r.tick(25);assert.ok(track(r));const n=r.count();r.state.id=OTHER;r.state.restId=OTHER;r.event('ready');r.state.song='Two';r.emit();await r.tick(50);assert.equal(track(r),undefined);assert.equal(r.count(),n);r.unload();});
+ await test('invisible and unknown presence statuses pass through',async()=>{let r=runtime();await r.tick(25);for(let v of ['invisible','offline','unknown']){r.state.status=v;r.emit();assert.equal(track(r),undefined);}r.unload();});
+ await test('pause clears, blocks publishing and resume restores',async()=>{let r=runtime();await r.tick(25);assert.ok(track(r));r.press('stop');await r.tick(45);assert.equal(track(r),undefined);r.state.song='Two';await r.tick(40);assert.equal(track(r),undefined);r.press('resume');await r.tick(45);assert.equal(track(r).details,'Two');r.unload();});
+ await test('stalled Last.fm request does not duplicate, clears stale presence',async()=>{let r=runtime();await r.tick(25);assert.ok(track(r));r.state.apiHang=true;await r.tick(70);assert.equal(track(r),undefined);let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(150);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);assert.match(r.report(),/Pending operations: api/);r.unload();});
+ await test('stalled native command not duplicated, diagnostics still available',async()=>{let r=runtime({nativeHang:true});await r.tick(100);assert.equal(r.count(),1);assert.match(r.report(),/native/i);r.unload();});
+ await test('HTTP 429 retry-after honored',async()=>{let r=runtime({apiStatus:429,apiBody:{retry_after:180}});await r.tick(160);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,1);r.unload();});
+ await test('malicious cover rejected; API key absent from presence and non-Last.fm requests',async()=>{let r=runtime({art:'https://lastfm-img.freetls.fastly.net.evil.test/i/u/174s/'+ 'c'.repeat(32)+'.png'});await r.tick(35);assert.ok(track(r));assert.equal(r.calls.filter(x=>typeof x==='object').length,0);assert.ok(!JSON.stringify(r.frames).includes(key));for(const x of r.calls){if(typeof x==='string'&&!x.startsWith('https://ws.audioscrobbler.com/'))assert.ok(!x.includes(key));}r.unload();});
+ await test('public profile artwork fallback accepts matching track only',async()=>{let r=runtime({art:'',html:`<tr class="chartlist-row--now-scrobbling"><a href="/music/Artist/_/One">One</a><a class="cover-art"><img src="${img}"></a></tr>`});await r.tick(35);assert.ok(track(r).assets.large_image.startsWith('mp:'));r.unload();});
+ await test('oversized API response rejected',async()=>{let r=runtime({apiBody:'x'.repeat(262145)});await r.tick(40);assert.equal(r.count(),0);r.unload();});
+ await test('disabled publishing makes no network calls',async()=>{let r=runtime({settings:{publish:false}});await r.tick(50);assert.equal(r.calls.length,0);assert.equal(r.count(),0);r.unload();});
+ await test('fixed application ID ignores legacy setting',async()=>{let r=runtime({settings:{applicationId:OTHER}});await r.tick(35);assert.equal(track(r).application_id,APP);assert.ok(r.calls.filter(x=>typeof x==='object').every(x=>x.url===`/applications/${APP}/external-assets`));r.unload();});
+ await test('unload removes hook and attempts native clear',async()=>{let r=runtime();await r.tick(30);assert.ok(track(r));const n=r.count();r.unload();assert.equal(r.count(),n+1);assert.equal(track(r),undefined);});
+ console.log(`${checks.length} test groups passed`);
+})().catch(e=>{console.error(e);process.exitCode=1;});
