@@ -32,7 +32,7 @@
   const AUTH = { local: 5000, ownerTTL: 12000, identity: 120000,
     identityTTL: 135000, privacy: 30000, privacyTTL: 45000 };
   const INTERVALS=['15','30','45','60','90','120'];
-  const DEFAULT_INTERVAL='30';
+  const DEFAULT_INTERVAL='15';
   const ACTIVITY_RECHECK_MS=60000;
   const cache=new Map();
   let alive=true, epoch=0, due=0, failures=0;
