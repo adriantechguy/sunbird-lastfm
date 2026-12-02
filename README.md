@@ -98,7 +98,7 @@ Listening data is provided by [Last.fm](https://www.last.fm/), subject to its [A
 
 ## Development
 
-**v0.4.4 preview (development branch):** stricter response validation, access-error backoff, conservative privacy checks, catalogue attribution and album artwork off by default for new installs. The stable installation link above remains v0.4.3. Preview changes require live verification before promotion.
+**v0.4.4 preview (development branch):** stricter response validation, access-error backoff, conservative privacy checks, catalogue attribution and album artwork off by default for new installs. The stable installation link above remains v0.4.3. Preview changes require live verification before promotion. The follow-up review adds regressions for stale privacy state, unresolved owner lookup during unload, and encoded API-key reflection. The 58 groups passed in an adapted V8 harness; native Node.js and GitHub Actions results are not yet confirmed.
 
 GitHub Actions runs the syntax check and mocked suite on Linux, macOS and Windows with Node.js 22 and 24. See [manual test checklist](TESTING.md) for real-client verification.
 
