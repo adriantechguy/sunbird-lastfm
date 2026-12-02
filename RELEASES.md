@@ -4,7 +4,7 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 
 | Version | Source | Status |
 | --- | --- | --- |
-| 1.0.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c3a140f0a9034c083e3a6fc36ec6d31c9438727f/lastfm-rich-presence.js) | Current stable; version-only patch; 83 mocked groups; native CI pending |
+| 1.0.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c3a140f0a9034c083e3a6fc36ec6d31c9438727f/lastfm-rich-presence.js) | Current stable; version-only patch; 83 mocked regression groups passed |
 | 1.0.0 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/227f74c119ef767444ad0f0b73cb92f58b96bf60/lastfm-rich-presence.js) | Previous stable; candidate tested on Windows/macOS |
 | 0.4.4-hardened | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/e4b4572de7a995be167061f992d3f05e3aff0bc2/lastfm-rich-presence.js) | Historical desktop-tested candidate; internal version 0.4.4; experimental timer excluded |
 | 0.4.3 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js) | Previous stable; Windows/macOS tested; 49 mocked test groups |
