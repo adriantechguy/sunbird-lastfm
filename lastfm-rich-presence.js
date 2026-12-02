@@ -447,6 +447,9 @@
     }
     const rate=rateUntil.get('api')||0;
     if(Date.now()<rate){due=rate;pollState='Last.fm rate limited; waiting to retry';return;}
+    // Track the snapshot even for the first in-flight poll, so a silent
+    // preference change schedules a fresh request rather than waiting a full interval.
+    activePreferences=snapshot;
     polls++;
     try{
       const j=await api(c,current);if(!current())return;
