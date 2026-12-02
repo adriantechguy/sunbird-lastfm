@@ -198,7 +198,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('refresh interval defaults to 30 seconds and invalid saved intervals fall back safely',async()=>{
   for(const [value,low,high] of [['15',39,41],['30',19,21],['45',13,14],['60',9,11],['90',6,7],['120',4,6],['16',19,21],['constructor',19,21],['__proto__',19,21],['unexpected',19,21],[undefined,19,21],[30,19,21]]){
-   let r=runtime({settings:{interval:value}});assert.equal(r.schema.interval.default,'30');assert.deepEqual(r.schema.interval.options.map(x=>x.value),['15','30','45','60','90','120']);await r.tick(600);
+   let r=runtime({settings:{interval:value}});assert.equal(r.schema.interval.default,'30');assert.deepEqual(Array.from(r.schema.interval.options,x=>x.value),['15','30','45','60','90','120']);await r.tick(600);
    const n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;assert.ok(n>=low&&n<=high,'interval '+value+' polls '+n);assert.ok(track(r));r.unload();
   }
  });
