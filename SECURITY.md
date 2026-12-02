@@ -41,4 +41,4 @@ Use [GitHub's Security Advisories page](https://github.com/adriantechguy/sunbird
 
 ### Later preview builds
 
-The latest development preview is v0.4.2. See its [security policy](https://github.com/adriantechguy/sunbird-lastfm/blob/v0.4.2-preview/SECURITY.md) for changes including removal of profile scraping, the maintainer-owned application, metadata hardening and user-triggered GitHub shortcut. This policy describes the recommended v0.3.9 build on main.
+The latest development preview is v0.4.3. See its [security policy](https://github.com/adriantechguy/sunbird-lastfm/blob/v0.4.3-preview/SECURITY.md) for changes including removal of profile scraping, the maintainer-owned application, metadata hardening, user-triggered GitHub shortcut and an optional editable application ID. This policy describes the recommended v0.3.9 build on main.

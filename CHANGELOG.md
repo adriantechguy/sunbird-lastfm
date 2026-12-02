@@ -2,7 +2,16 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 0.4.3 — Custom application ID preview
+
+- Add an optional editable public Discord application ID; blank retains the built-in default.
+- Validate IDs, bind the chosen application for each load, and pause/clear on changes before reload. Preserve privacy checks and fixed network hosts.
+- Use the selected application consistently for presence, asset lookup and proxy requests. Diagnostics reports selection status without printing the custom value.
+- 49 mocked regression groups passed; live verification pending.
+
 ## 0.4.2 — GitHub shortcut preview
+
+- Notice-only revision: remove maintainer-specific copyright line; upstream notices and GPL terms retained. No runtime changes.
 
 - Add a View on GitHub button to plugin settings with fixed public URL and clipboard/manual fallback.
 - Consolidate README; retain detailed security and release verification documentation.

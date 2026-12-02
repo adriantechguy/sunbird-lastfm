@@ -36,7 +36,7 @@ You can also import the verified local JavaScript file. A commit pin prevents la
 
 **Updating or removing:** Select **Pause and clear presence**, confirm the old activity is gone, and uninstall the old version before installing another. Do not run multiple versions together.
 
-The v0.4.x development builds are available from [the version history](RELEASES.md), including the new application ID and removal of profile-page scraping. They are separate from the recommended v0.3.9 installation.
+The latest development build, v0.4.3, adds an optional editable application ID and GitHub shortcut. See [the version history](RELEASES.md) for preview downloads and checksums. They are separate from the recommended v0.3.9 installation.
 
 ## Setup
 

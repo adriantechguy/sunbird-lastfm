@@ -1,11 +1,12 @@
 # Versioned source and integrity
 
-The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.9 remains recommended on main; v0.4.0 has a maintainer report of successful Rich Presence, and v0.4.2 is the latest follow-up preview; the preview builds are separate from main.
+The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.9 remains recommended on main; v0.4.0 has a maintainer report of successful Rich Presence, and v0.4.3 is the latest follow-up preview, separate from main.
 
 | Version | Source | Status |
 | --- | --- | --- |
-| 0.4.2 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbad108fef4b05fad24c7cbda921659fb82e3a0d/lastfm-rich-presence.js) | GitHub shortcut; 45 mocked tests; live testing pending |
-| 0.4.1 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js) | Follow-up fixes; 42 mocked tests; live testing pending |
+| 0.4.3 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js) | Editable application ID; 49 mocked tests; live testing pending |
+| 0.4.2 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js) | GitHub shortcut; 45 mocked tests; live testing pending |
+| 0.4.1 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/47bcafdf9f573a26d11501adc37cab6c870b2ef6/lastfm-rich-presence.js) | Follow-up fixes; 42 mocked tests; live testing pending |
 | 0.4.0 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js) | New application ID; 38 mocked tests; maintainer reported working |
 | 0.3.9 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js) | Current version; Windows and macOS tested |
 | 0.3.8 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/8859dabf31091491ae9466e774437b55c35ce222/lastfm-rich-presence.js) | Previous version; Windows-tested |
@@ -13,16 +14,22 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 
 ## SHA-256
 
-**0.4.2 preview** (commit `dbad108fef4b05fad24c7cbda921659fb82e3a0d`)
+**0.4.3 preview** (commit `54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a`)
 
 ```text
-636428533a517882d99149a861531a693361ac72680352e90faa7291ae4fc08e
+66359f1f488222844f30b21a13187513bd71b01df9ad637bc20d58d2091d721b
 ```
 
-**0.4.1 preview** (commit `4898601057bae0f09005649d7bf1b5acf5324766`)
+**0.4.2 preview** (commit `dbd4468555f9d063be8d5e4c6c13021f705ff3c6`)
 
 ```text
-2fc94dd65e204c59a626031480446101a18c29f5463471361c75a65e75f2c990
+1c70f4508bf18ef88690229e6ac622fa564b7d4160cc237cb50b868a91b2c5c0
+```
+
+**0.4.1 preview** (commit `47bcafdf9f573a26d11501adc37cab6c870b2ef6`)
+
+```text
+9df7f78625d6b953363aa1b067fd614c7d192d77692f2b8b4d3c9052e99fede5
 ```
 
 **0.4.0 preview** (commit `d6773be0f008f2910d8804c08db5c8d6be96e3a9`)
@@ -48,6 +55,15 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 ```text
 e7f5369fbe0efbba72de38dcd2672077dc1132e20444cf1ca9db7a2e95b52a42
 ```
+
+### Earlier notice-only artifacts (superseded)
+
+The earlier preview files below have identical executable behavior; the current snapshots omit a maintainer-specific attribution comment.
+
+| Version | Original commit | Original SHA-256 |
+| --- | --- | --- |
+| 0.4.1-preview | `4898601057bae0f09005649d7bf1b5acf5324766` | `2fc94dd65e204c59a626031480446101a18c29f5463471361c75a65e75f2c990` |
+| 0.4.2-preview | `dbad108fef4b05fad24c7cbda921659fb82e3a0d` | `636428533a517882d99149a861531a693361ac72680352e90faa7291ae4fc08e` |
 
 ### Earlier artifacts (superseded)
 
@@ -82,7 +98,7 @@ Import the verified local file using Sunbird's plugin manager. If using URL inst
 
 ## Rollback
 
-Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer the pinned v0.4.1 or v0.4.0 snapshot as a rollback from v0.4.2, or v0.3.9 if the new application causes problems. Clear and uninstall the old plugin before installing another version because the application ID changed.
+Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer the pinned v0.4.2, v0.4.1 or v0.4.0 snapshot as a rollback from v0.4.3, or v0.3.9 if the new application causes problems. Clear and uninstall the old plugin before installing another version because the application ID changed.
 
 ## Maintainer release checklist
 
