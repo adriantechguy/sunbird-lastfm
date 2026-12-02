@@ -1,9 +1,10 @@
 # Versioned source and integrity
 
-The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.9 remains recommended on main; v0.4.0 has a maintainer report of successful Rich Presence, and v0.4.2 is the latest follow-up preview.
+The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.9 remains recommended on main; v0.4.0 has a maintainer report of successful Rich Presence, and v0.4.3 is the latest follow-up preview.
 
 | Version | Source | Status |
 | --- | --- | --- |
+| 0.4.3 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js) | Editable application ID; 49 mocked tests; live testing pending |
 | 0.4.2 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js) | GitHub shortcut; 45 mocked tests; live testing pending |
 | 0.4.1 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/47bcafdf9f573a26d11501adc37cab6c870b2ef6/lastfm-rich-presence.js) | Follow-up fixes; 42 mocked tests; live testing pending |
 | 0.4.0 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js) | New application ID; 38 mocked tests; maintainer reported working |
@@ -12,6 +13,12 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 | 0.3.7 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/3f094c29ae72a2d1901be4db7ca8e2300f5553ff/lastfm-rich-presence.js) | Historical rollback snapshot |
 
 ## SHA-256
+
+**0.4.3 preview** (commit `54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a`)
+
+```text
+66359f1f488222844f30b21a13187513bd71b01df9ad637bc20d58d2091d721b
+```
 
 **0.4.2 preview** (commit `dbd4468555f9d063be8d5e4c6c13021f705ff3c6`)
 
@@ -76,14 +83,14 @@ Download the exact commit-pinned URL and compare the SHA-256 of the file with th
 **Windows PowerShell**
 
 ```powershell
-curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 (Get-FileHash -Algorithm SHA256 .\lastfm-rich-presence.js).Hash.ToLower()
 ```
 
 **macOS / Linux**
 
 ```sh
-curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 shasum -a 256 lastfm-rich-presence.js
 ```
 
@@ -91,7 +98,7 @@ Import the verified local file using Sunbird's plugin manager. If using URL inst
 
 ## Rollback
 
-Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer the pinned v0.4.1 or v0.4.0 snapshot as a rollback from v0.4.2, or v0.3.9 if the new application causes problems. Clear and uninstall the old plugin before installing another version because the application ID changed.
+Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer the pinned v0.4.2, v0.4.1 or v0.4.0 snapshot as a rollback from v0.4.3, or v0.3.9 if the new application causes problems. Clear and uninstall the old plugin before installing another version because the application ID changed.
 
 ## Maintainer release checklist
 

@@ -2,7 +2,7 @@
 
 Show your currently playing Last.fm track on Discord using [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**Development preview: v0.4.2 · Recommended version on main: v0.3.9** · [GPL-3.0-or-later](LICENSE) · No external dependencies
+**Development preview: v0.4.3 · Recommended version on main: v0.3.9** · [GPL-3.0-or-later](LICENSE) · No external dependencies
 
 > [!WARNING]
 > **Vibe-coded and unaudited.** This unofficial plugin was primarily developed using ChatGPT with iterative testing and feedback. It has mocked regression coverage, not an independent professional security audit. Use at your own risk.
@@ -27,16 +27,16 @@ Use the desktop Sunbird build ([installation instructions](https://github.com/su
 2. Paste the commit-pinned preview URL:
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js
 ```
 
-[Review the pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js) · [Download and verify SHA-256](RELEASES.md#verify-before-installing)
+[Review the pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js) · [Download and verify SHA-256](RELEASES.md#verify-before-installing)
 
 You can also import the verified local JavaScript file. A commit pin prevents later branch updates from changing the selected file; the installer does not enforce the published checksum. See [RELEASES.md](RELEASES.md) for checksums, integrity limitations and rollback versions. Never add credentials to an installation URL.
 
 **Upgrading:** Select **Pause and clear presence**, confirm the old activity is gone, and uninstall the old version before installing another. Do not run multiple versions together.
 
-The v0.4.x series uses the maintainer's own Discord application; v0.4.0 was reported working. v0.4.2 has passed 45 mocked test groups but is not yet live-tested. The recommended release on main remains v0.3.9.
+The v0.4.x series uses the maintainer's own Discord application; v0.4.0 was reported working. v0.4.3 has passed 49 mocked test groups but is not yet live-tested. The recommended release on main remains v0.3.9.
 
 ## Setup
 
@@ -52,6 +52,7 @@ The v0.4.x series uses the maintainer's own Discord application; v0.4.0 was repo
 
 | Setting | Default |
 | --- | --- |
+| Discord application ID (optional) | Built-in default if blank; reload required after editing |
 | Publish Rich Presence | Off |
 | Share profile / Show track button | Off |
 | Clickable links | On |
@@ -61,6 +62,10 @@ The v0.4.x series uses the maintainer's own Discord application; v0.4.0 was repo
 | Refresh interval | 16 seconds (16 / 30 / 60 available) |
 
 Custom headings accept `{title}`, `{artist}` and `{album}`. With optional buttons off, a non-personal Last.fm homepage link preserves attribution. Detailed behavior and privacy limitations are in [SECURITY.md](SECURITY.md).
+
+### Custom Discord application (optional)
+
+Select **Edit** beside **Discord application ID**, enter your public Application ID from the [Discord Developer Portal](https://discord.com/developers/applications), or leave it blank to restore the default. Clear and verify the old activity, reload the plugin, then resume publishing. Editing pauses publication; the application is bound for each plugin load. No token, public verification key or client secret is needed. Optional assets are `music-large` and `music-small`. Use only applications and artwork you are authorized to use.
 
 ## Compatibility
 
@@ -72,7 +77,7 @@ Custom headings accept `{title}`, `{artist}` and `{album}`. With optional button
 | Linux | Desktop code present; not live-tested |
 | iOS / Android | Unsupported; no automatic polling |
 
-v0.4.0 Rich Presence and album artwork were reported working; exact environment and named icon assets are unverified. v0.4.2 requires live testing. Exact Sunbird/Phoenix build numbers for the reported OS tests are not recorded. Compatibility depends on the host providing the required APIs.
+v0.4.0 Rich Presence and album artwork were reported working; exact environment and named icon assets are unverified. v0.4.3 requires live testing. Exact Sunbird/Phoenix build numbers for the reported OS tests are not recorded. Compatibility depends on the host providing the required APIs.
 
 ## Troubleshooting
 
@@ -89,7 +94,7 @@ Read [SECURITY.md](SECURITY.md) for full permissions, data flows, safeguards, ru
 
 ## Third-party services
 
-Listening data is provided by [Last.fm](https://www.last.fm/), subject to its [API terms](https://www.last.fm/api/tos) and brand requirements. Use your own key and authorized artwork. Non-commercial use unless separately authorized; full current terms and brand compliance have not been independently established. Application ID: `1577714413283049472` (maintainer-owned). Optional `music-large` / `music-small` assets are documented in [SECURITY.md](SECURITY.md#maintainer-application-assets). The software license does not grant rights to third-party brands, artwork or services.
+Listening data is provided by [Last.fm](https://www.last.fm/), subject to its [API terms](https://www.last.fm/api/tos) and brand requirements. Use your own key and authorized artwork. Non-commercial use unless separately authorized; full current terms and brand compliance have not been independently established. Default application ID: `1577714413283049472` (maintainer-owned). Users may supply their own public application ID. Optional `music-large` / `music-small` assets are documented in [SECURITY.md](SECURITY.md#maintainer-application-assets). The software license does not grant rights to third-party brands, artwork or services.
 
 ## Development
 
@@ -100,7 +105,7 @@ node --check lastfm-rich-presence.js
 node tests/lastfm.test.cjs
 ```
 
-45 mocked test groups passed. Mocks are not proof of live behavior or security.
+49 mocked test groups passed. Mocks are not proof of live behavior or security.
 
 ## License and credits
 
