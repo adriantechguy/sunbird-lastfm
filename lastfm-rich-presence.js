@@ -34,7 +34,7 @@
   const cache=new Map();
   let alive=true, epoch=0, due=0, failures=0;
   let track=null, activity=null, checked=0, sent='clear';
-  let attemptKey='', attempts=0, nextSend=0;
+  let attemptKey='', attempts=0, nextSend=0, lastNativeWasClear=false;
   let frames=0, injected=0, nativeCalls=0, polls=0;
   let pollState='Waiting', nativeState='Waiting', artState='Waiting';
   let imageState='Waiting', proxyState='Waiting', hookState='Waiting';
@@ -138,7 +138,7 @@
     albumArt:sw('Show album cover',false,'Enable only if authorized to display the artwork; sends the image URL to Discord.'),
     showLogo:sw('Show application icon',true,'Uses available application assets. Only use original or authorized icons.'),
     elapsed:sw('Show elapsed timer',true),
-    interval:sel('Refresh interval','16',[['16','16 seconds'],['30','30 seconds'],['60','60 seconds']]),
+    interval:sel('Refresh interval','30',[['16','16 seconds'],['30','30 seconds'],['60','60 seconds']]),
     stop:button('Pause and clear presence',stop),
     resume:button('Resume publishing',resume),
     refresh:button('Refresh / clear artwork cache',()=>{cache.clear();reset();authDue=0;}),
@@ -161,7 +161,7 @@
     stop();
     phoenix.ui.toast('Application ID changed or invalid. Verify old presence is cleared, then reload and resume.');
   }
-  const interval=()=>({16:16000,30:30000,60:60000})[s.interval]||16000;
+  const interval=()=>s.interval==='16'?16000:s.interval==='60'?60000:30000;
   const cfg=()=>({user:String(s.username||'').trim(),key:String(s.apiKey||'').trim()});
   const enabled=()=>alive&&desktop&&s.publish===true&&!paused&&applicationReady();
   const bound=()=>sessionAccount;
@@ -201,6 +201,8 @@
   async function checkedResponse(r,lane){
     if(r.status===429){
       let delay=120000;
+      // A stalled response body must not delay the minimum cooldown.
+      deferRate(lane,delay);
       try{const j=await jsonBody(r,lane);const sec=Number(j?.retry_after);if(Number.isFinite(sec)&&sec>0)delay=Math.max(delay,Math.min(sec,86400)*1000);if(j?.global===true&&['identity','settings','proxy','named'].includes(lane))deferRate('discord-global',delay);}catch(_){}
       deferRate(lane,delay);throw new RequestFailure('rate');
     }
@@ -476,7 +478,10 @@
     const wanted=keyOf(ready());
     if(wanted!==attemptKey) { attemptKey=wanted; attempts=0; }
     if(wanted==='clear' && sent==='clear') { clearRequested=false; return; }
-    if(Date.now()<nextSend || wanted===sent) return;
+    // A clear may bypass the last publication cooldown once, but failed
+    // clears and subsequent publications still observe normal retry pacing.
+    const urgentClear=wanted==='clear' && sent!=='clear' && !lastNativeWasClear;
+    if((Date.now()<nextSend&&!urgentClear) || wanted===sent) return;
     if(attempts>=3) {
       if(Date.now()<nextSend+270000) return;
       attempts=0;
@@ -496,6 +501,7 @@
       attempts++;
       nativeCalls++;
       nextSend=Date.now()+30000;
+      lastNativeWasClear=wanted==='clear';
       nativeState='Calling publish_presence';
       const result=await bounded('native',()=>{
         if(!alive || e!==authEpoch || !accountOK() || expected!==bound()
