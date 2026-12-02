@@ -2,7 +2,7 @@
 
 Show your currently playing Last.fm track on Discord using [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**v0.4.4 — ready for desktop validation** · Stable fallback: v0.4.3 · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
+**v1.0.0 — stable release** · Stable fallback: v0.4.3 · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
 
 > [!WARNING]
 > Unofficial, vibe-coded and unaudited. Developed primarily with ChatGPT, reviewed with ChatGPT and Claude, and tested by the maintainer. Discord prohibits client modifications in its [platform manipulation policy](https://discord.com/safety/platform-manipulation-policy-explainer). This plugin requires a modified client and undocumented Discord endpoints; use may result in account or application enforcement. [Discord terms](https://discord.com/terms). No platform approval is claimed.
@@ -14,10 +14,10 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/e4b4572de7a995be167061f992d3f05e3aff0bc2/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/227f74c119ef767444ad0f0b73cb92f58b96bf60/lastfm-rich-presence.js
 ```
 
-[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/e4b4572de7a995be167061f992d3f05e3aff0bc2/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Stable v0.4.3](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js)
+[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/227f74c119ef767444ad0f0b73cb92f58b96bf60/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Stable v0.4.3](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js)
 
 A commit pin prevents later branch changes from altering the file; the installer does not enforce its checksum. You can also import a verified local file. Never put credentials in an install URL.
 
@@ -35,7 +35,7 @@ A commit pin prevents later branch changes from altering the file; the installer
 
 ## Settings
 
-| Setting | v0.4.4 defaults |
+| Setting | v1.0.0 defaults |
 | --- | --- |
 | Publish / profile sharing / descriptive track button | Off |
 | Clickable metadata / listening status / elapsed timer | On |
@@ -51,9 +51,9 @@ Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, in
 
 ## Compatibility & troubleshooting
 
-Windows and macOS: v0.4.3 confirmed working on December 2, 2026. Linux desktop code is present but not live-tested; iOS/Android publishing is unsupported. v0.4.4 live testing is pending; v0.4.3 remains the recommended stable version on main.
+Windows and macOS: maintainer confirmed the v0.4.4 candidate works on December 2, 2026, including listening updates, logo display after restarting Discord and Invisible-status clearing/recovery. v1.0.0 uses that implementation with only version identifiers changed. Linux desktop code is present but not live-tested; iOS/Android publishing is unsupported.
 
-If activity is missing, check Last.fm key access, now-playing status, Discord sharing/Invisible status, pause and activity conflicts. Missing artwork falls back to an authorized application asset; if none is configured, Discord may show a generic placeholder. Check the Logo line in Diagnostics. If a native operation stalls, reconnect or reload and verify clearing.
+If activity is missing, check Last.fm key access, now-playing status, Discord sharing/Invisible status, pause and activity conflicts. Missing artwork falls back to an authorized application asset; if none is configured, Discord may show a generic placeholder. Check the Logo line in Diagnostics. Fully quit and restart Discord/Phoenix if newly uploaded assets do not appear. If a native operation stalls, reconnect or reload and verify clearing.
 
 ## Privacy & terms
 
@@ -63,7 +63,7 @@ Album covers are included automatically when available and their validated URLs 
 
 ## Development
 
-v0.4.4 is finalized for maintainer validation on this branch; stable promotion is pending. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **82 mocked regression groups passed in an adapted V8 harness**; native Node.js, CI and live v0.4.4 results remain unverified.
+v1.0.0 promotes the desktop-tested v0.4.4 implementation. The experimental playback timer is excluded. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **83 mocked regression groups passed in an adapted V8 harness**; native Node.js and CI remain unverified. The version-bumped artifact has not been separately live-tested.
 
 ```sh
 node --check lastfm-rich-presence.js
