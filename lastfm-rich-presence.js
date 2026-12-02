@@ -231,7 +231,7 @@
         account='';
         accountAt=identityAt=privacyAt=0;
         privacyAllowed=false;
-        activity=null; track=null; checked=0;
+        epoch++; activity=null; track=null; checked=0;
         authState=validId(me?.id)?'Account changed; reload plugin to use another account':'Blocked: signed-in account unavailable';
         return;
       }
@@ -267,7 +267,7 @@
       privacyAt=Date.now();
       privacyAllowed=p?.show_current_game===true && ['online','idle','dnd'].includes(p?.status);
       authFailures=0;
-      if(!privacyAllowed){activity=null; track=null; checked=0;}
+      if(!privacyAllowed){epoch++; activity=null; track=null; checked=0;}
       if(privacyAllowed && !wasAllowed) due=0;
       authState=privacyAllowed?'Verified: activity sharing enabled':'Blocked: activity sharing off or unknown';
     } catch (_) {
@@ -276,7 +276,7 @@
         // from an HTTP response or assume a timed-out identity call succeeded.
         privacyAt=0;
         privacyAllowed=false;
-        activity=null; track=null; checked=0;
+        epoch++; activity=null; track=null; checked=0;
         authState='Blocked: privacy or identity check failed';
         authDue=Date.now()+Math.min(30000,AUTH.local*2**Math.min(++authFailures,3));
       }
@@ -553,7 +553,7 @@
       activity=null; checked=0; pollState='Polling error; retrying';
     });
     runLoop(verifyAuth,()=>{
-      privacyAllowed=false; privacyAt=0; activity=null; track=null; checked=0; authState='Privacy check error; retrying';
+      privacyAllowed=false; privacyAt=0; epoch++; activity=null; track=null; checked=0; authState='Privacy check error; retrying';
     });
     runLoop(publish,()=>{nativeState='Publishing error; retrying';});
   } else {
