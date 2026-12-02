@@ -2,7 +2,18 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 0.3.9 — Current version
+## 0.4.0 — Development preview
+
+- Replace the borrowed MusicRichPresence application ID with the maintainer's own application ID.
+- Remove public-profile HTML scraping and its setting, including for upgraded installations with the old preference enabled.
+- Keep API-provided album artwork. Use optional original or authorized `music-large` / `music-small` application assets, or fall back to text when artwork is unavailable.
+- Strengthen text length and Unicode handling; reject reflected Last.fm API keys in parsed responses and activity data.
+- Extend mocked tests to cover missing assets, credential-containing errors, credential reflection, Unicode boundaries and legacy scraping settings.
+- Preserve the existing account binding, opt-in publishing, activity-sharing safeguards, buttons, backoff and API setup shortcut.
+- Include full upstream author attribution inside the JavaScript and clarify modified-client risk, data handling, service terms and supply-chain limitations.
+- All 38 local mocked regression groups passed. Actual Rich Presence and artwork with the new application still need live testing.
+
+## 0.3.9 — Current tested version
 
 - Adopt GPL-3.0-or-later and retain upstream attribution; notice-only revision.
 
