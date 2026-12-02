@@ -1,5 +1,5 @@
 // @description Last.fm Rich Presence with native automatic publishing. GPL-3.0-or-later; no warranty.
-// @version 0.4.2
+// @version 0.4.3
 // @author Community
 // @enabled false
 // @permissions http discord hooks
@@ -22,7 +22,7 @@
 // Full license: https://github.com/adriantechguy/sunbird-lastfm/blob/main/LICENSE
 (() => {
   'use strict';
-  const APP='1577714413283049472'; // Maintainer-owned Discord application ID.
+  const DEFAULT_APP='1577714413283049472'; // Maintainer-owned default application.
   const ROOT='https://www.last.fm';
   const API='https://ws.audioscrobbler.com/2.0/';
   const desktop=['windows','macos','linux'].includes(phoenix.platform);
@@ -95,7 +95,7 @@
   function reset(){epoch++;due=0;attemptKey='';attempts=0;activity=null;checked=0;failures=0;}
   function securityReset(){reset();invalidateAuth();}
   function stop(){paused=true;savePause();reset();clearRequested=true;phoenix.ui.toast('Publishing paused. Verify clearing before uninstalling.');}
-  function resume(){paused=false;savePause();clearRequested=false;securityReset();phoenix.ui.toast('Rechecking account and activity privacy');}
+  function resume(){if(!applicationReady()){phoenix.ui.toast('Set a valid application ID and reload the plugin before resuming.');return;}paused=false;savePause();clearRequested=false;securityReset();phoenix.ui.toast('Rechecking account and activity privacy');}
   function publishingChanged(value){if(value===true)resume();else stop();}
   const sw=(title,value,description)=>({type:'switch',title,default:value,description,onChange:reset});
   const tx=(title,value)=>({type:'text',title,default:value,onChange:reset});
@@ -116,6 +116,7 @@
     username:secret('Last.fm username','Your scrobbler username.'),
     apiKey:secret('Last.fm API key','API key only. The key owner needs active Pro for recent-track reads; ordinary scrobble submission is exempt.'),
     createApiKey:{type:'button',title:'Create API key',description:'New API keys require Pro. Existing keys can submit scrobbles without Pro, but this plugin reads recent tracks.',onPress:createApiKey},
+    applicationId:{type:'secret',title:'Discord application ID (optional)',default:'',description:'Edit to use your own public application ID. Leave blank for the default. Clear the old presence and reload after changing.',onChange:applicationChanged},
     publish:{type:'switch',title:'Publish Rich Presence',default:false,description:'Automatic updates; respects verified Discord activity sharing.',onChange:publishingChanged},
     shareProfile:sw('Share Last.fm profile',false),
     trackLink:sw('Show track button',false),
@@ -136,9 +137,25 @@
     diagnostics:button('Diagnostics',()=>{void report().catch(()=>phoenix.log.warn('Last.fm diagnostics unavailable'));}),
     viewGitHub:{type:'button',title:'View on GitHub',description:'Open the source repository, documentation and version history.',onPress:viewGitHub}
   });
+  // Bind the application for this plugin load. Never switch proxy/cache targets
+  // while old presence or native operations may still exist.
+  function selectedApplication(){
+    const v=typeof s.applicationId==='string'?s.applicationId.trim():null;
+    if(v==='')return DEFAULT_APP;
+    if(v===null||! /^[1-9][0-9]{16,19}$/.test(v)||
+      (v.length===20&&v>'18446744073709551615'))return null;
+    return v;
+  }
+  const APP=selectedApplication();
+  function applicationReady(){return APP!==null&&selectedApplication()===APP;}
+  function applicationChanged(){
+    if(!alive||applicationReady())return;
+    stop();
+    phoenix.ui.toast('Application ID changed or invalid. Verify old presence is cleared, then reload and resume.');
+  }
   const interval=()=>({16:16000,30:30000,60:60000})[s.interval]||16000;
   const cfg=()=>({user:String(s.username||'').trim(),key:String(s.apiKey||'').trim()});
-  const enabled=()=>alive&&desktop&&s.publish===true&&!paused;
+  const enabled=()=>alive&&desktop&&s.publish===true&&!paused&&applicationReady();
   const bound=()=>sessionAccount;
   const accountOK=()=>validId(bound()) && account===bound()
     && !identityConflict && Date.now()-accountAt<=AUTH.ownerTTL;
@@ -380,6 +397,7 @@
   async function poll(){
     const c=cfg(),e=epoch;
     due=Date.now()+interval();
+    if(!applicationReady()){track=activity=null;checked=0;pollState='Application ID invalid or changed; clear and reload';return;}
     if(!desktop || paused || !s.publish) {
       track=activity=null; checked=0;
       pollState=desktop?'Publishing paused or disabled':'Desktop publishing only';
@@ -460,7 +478,7 @@
     }
   }
   async function report(){
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'License: GPL-3.0-or-later; no warranty','Version: 0.4.2'].join('\n')});
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'Application: '+(!applicationReady()?'Invalid or changed; reload required':APP===DEFAULT_APP?'Default':'Custom'),'License: GPL-3.0-or-later; no warranty','Version: 0.4.3'].join('\n')});
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
