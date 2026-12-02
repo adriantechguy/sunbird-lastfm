@@ -1,44 +1,64 @@
 # Security and privacy
 
-This plugin is experimental. Review the source and trust the installation URL before granting permissions.
+This unofficial plugin is experimental, AI-assisted and has not received an independent professional security audit. It runs in a modified Discord client with the `http`, `discord` and `hooks` permissions. Review the source and the installation URL before granting permissions.
+
+v0.4.3 is the recommended version on main, with 49 passing mocked test groups and maintainer-reported live operation on Windows and macOS on December 2, 2026. These reports do not establish that every application-switching, privacy or failure scenario was tested live. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
 
 ### Permissions
 
 | Permission | Purpose |
 | --- | --- |
-| HTTP | Retrieve Last.fm playback data, public profile artwork and Discord application assets. |
-| Discord | Check the signed-in account and activity-sharing preference, resolve artwork and request native presence updates. |
-| Hooks | Add the plugin's activity to outgoing presence frames. This permission grants broad access in Sunbird. |
+| HTTP | Retrieve Last.fm playback data and Discord application asset metadata. |
+| Discord | Check the signed-in account and activity-sharing preference, resolve artwork through Discord's external-asset endpoint, and request native presence updates. |
+| Hooks | Add the plugin's activity to outgoing presence frames. This grants broad access in Sunbird. |
 
-The plugin does not directly read or request your Discord token, password or Last.fm shared secret. It **does make authenticated requests and invoke native presence commands as your signed-in Discord account**, through Phoenix's existing session. It does not download or execute additional code. Granting the Discord and Hooks permissions is a significant trust decision.
+The plugin does not directly read or request your Discord token, password or Last.fm shared secret. It **does make authenticated requests and invoke native presence commands as your signed-in Discord account**, using Phoenix's existing session. It does not download or execute additional code. Granting Discord and Hooks permissions is a significant trust decision.
 
 ### Data handling
 
-- Your configured Last.fm username and API key are sent to the Last.fm API over HTTPS; the key is included in the API query string.
-- When enabled, the artwork fallback retrieves your public Last.fm profile. Validated artwork URLs may be sent to Discord's external asset proxy.
-- Discord account and settings checks use the existing signed-in session. Account binding is automatic for the current plugin load.
-- Published activity includes track and artist information, optional album artwork and an approximate elapsed time. The optional profile link deliberately exposes your Last.fm username to viewers.
-- Credential fields are masked in the settings UI. Sunbird's current [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/console.rs) redacts secret values, including their URL-encoded forms, but this does not guarantee redaction in every native logging path. Protect your local configuration and never publish it.
+- The configured Last.fm username and API key are sent to Last.fm over HTTPS. Its API requires the key in the query string.
+- v0.4.0 no longer fetches or parses public profile HTML. API-provided album artwork must match a strict HTTPS CDN host and path allowlist. Validated URLs may be sent to Discord's external-asset endpoint, and its returned asset path is revalidated.
+- The Discord account and activity settings checks use the signed-in session and include the undocumented legacy settings endpoint. These APIs can change or stop working.
+- Published activity contains track, artist and optional album information, links and an approximate elapsed time. Enabling profile sharing intentionally exposes your Last.fm username to viewers. When optional profile and track buttons are disabled or invalid, a non-personal Last.fm homepage button preserves attribution.
+- Credentials are masked in settings. Sunbird's [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/console.rs) redacts secret values and URL-encoded forms, but complete native logging redaction is not guaranteed. Protect local configuration and never publish it.
+- There is no plugin telemetry or maintainer-controlled collection endpoint. Requests are limited by the plugin to Last.fm and Discord. The Create API key and View on GitHub buttons open fixed public URLs on explicit user action, with clipboard/manual fallbacks. Neither includes credentials or starts background requests.
+- Artwork references and asset metadata are cached in memory for up to one hour on success, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin. The reviewed HTTP response interface does not expose response headers, so HTTP cache directives cannot currently be enforced by this plugin.
 
 ### Safeguards and limitations
 
-- Publishing is opt-in. The plugin checks account consistency, global activity sharing and outgoing presence status. Unknown or failed authorization blocks new activity injection.
-- Account and privacy checks are cached and cannot be atomic with gateway transmission. Per-server activity privacy is not independently verified. The native cached account is checked about every 5 seconds, REST identity about every 120 seconds, and global activity sharing about every 30 seconds, subject to latency, backoff and invalidation. Longer REST identity caching increases the interval in which a REST/native identity inconsistency might go undetected.
-- The legacy Discord settings endpoint may become unavailable. In that case, publishing fails closed. Clearing a previously published activity may still fail if account verification or native publishing is unavailable.
-- Request deadlines bound JavaScript waiting; they cannot cancel an outstanding native request. A stalled operation is not duplicated; if it later settles, normal retries can resume. A permanently stalled account lookup or native command may prevent clearing until the client reconnects or reloads. The plugin will not issue a clear on an unverified account. Natural outgoing presence frames are passed through without the plugin's activity when authorization is unavailable.
-- Clearing on unload is best effort. Use **Pause and clear presence** and verify that the activity disappears before unloading or uninstalling.
-- Automated tests use a simulated runtime, not real authenticated accounts. Neither the plugin nor the underlying modified client has been independently security-audited as part of this project.
-
-### Third-party application assets and review scope
-
-The plugin currently uses the public application ID and artwork assets referenced by Vencord's MusicRichPresence. The application is not controlled by this project; asset changes or removal can affect appearance and functionality. A dedicated application is not included in this update.
-
-The source has been reviewed with ChatGPT and Claude, and the current version has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs have been reviewed. On December 2, 2026, the maintainer reported v0.3.9 working on Windows 11 26H2 and macOS 27.3 beta. These are live compatibility reports, not comprehensive integration tests or security audits. The setup shortcut opens only a fixed Last.fm HTTPS URL when pressed; no credentials are included in that URL.
+- Publishing is opt-in and fails closed when the cached account identity or global activity-sharing authorization is unavailable. Per-server activity privacy is not independently verified.
+- Account verification and gateway transmission cannot be atomic. The host's cached me() result is cross-checked against REST identity, rather than relying on a single cached account source. Cached local account checks occur about every 5 seconds, REST identity about every 120 seconds, and activity-sharing checks about every 30 seconds, subject to latency, backoff and invalidation.
+- Privacy and identity failures block new activity. Previously published presence may remain if the native command or account lookup is unavailable. A clear is never intentionally issued for an unknown account.
+- Request deadlines bound JavaScript waiting but cannot cancel outstanding native operations. A stalled operation is not duplicated. If it later settles, retries can resume.
+- Response-size limits apply after retrieval by the host, not to native network download size or memory usage. Sunbird's current HTTP API does not expose a redirect-control option; the plugin cannot guarantee that the host or Discord's asset proxy refuses redirects.
+- Text is bounded to 128 UTF-16 units without splitting a surrogate pair; bidirectional formatting marks and BOM are stripped while legitimate emoji joiners are preserved; generated links use fixed HTTPS destinations and have length limits. The new tests check reflected API keys in selected responses and output paths. Host logging and all conceivable encodings are not covered by these tests.
+- On unload, the plugin guards callbacks against further state changes and invokes registration removers when supplied, isolating cleanup errors. The reviewed host API declares phoenix.on() as returning void, so physical listener removal on those builds depends on the runtime. Clearing on unload is best effort. Select **Pause and clear presence** and verify clearing before uninstalling or upgrading. Only run one version at a time; v0.4.x uses a different application ID from v0.3.x. The optional public application ID is validated as a nonzero 17–20 digit unsigned 64-bit decimal string and bound for each plugin load. Invalid IDs block new publication; changing an ID pauses and clears the old activity before reload. Native clearing remains best effort. The value only selects Discord application paths and activity metadata, not arbitrary hosts. Ownership and existence are not independently verified; use only authorized applications.
+- Tests use a simulated runtime, not real authenticated accounts. Neither the plugin nor the underlying modified client has received an independent security audit.
 
 ### Reporting a vulnerability
 
-Use [GitHub's Security Advisories page](https://github.com/adriantechguy/sunbird-lastfm/security/advisories) to report vulnerabilities privately if the **Report a vulnerability** option is enabled. Otherwise, request a private contact method from the maintainer without publicly disclosing vulnerability details. Do not post real API keys, tokens, account identifiers, private configuration, unredacted screenshots or debug logs. Rotate exposed credentials. If sharing diagnostics, remove personal information and any listening details you wish to keep private.
+Use the repository's [Security Advisories page](https://github.com/adriantechguy/sunbird-lastfm/security/advisories) and select **Report a vulnerability** if private reporting is enabled. If the option is absent, request a private contact method from the maintainer without posting vulnerability details publicly. Private reporting has not been independently verified as enabled.
 
-### Later preview builds
+Include the plugin version, OS version, Sunbird/Phoenix build, reproduction steps and expected versus actual behavior. Never include actual Last.fm API keys, Discord tokens, private account IDs, private configuration or unredacted diagnostics or screenshots.
 
-The latest development preview is v0.4.3. See its [security policy](https://github.com/adriantechguy/sunbird-lastfm/blob/v0.4.3-preview/SECURITY.md) for changes including removal of profile scraping, the maintainer-owned application, metadata hardening, user-triggered GitHub shortcut and an optional editable application ID. This policy describes the recommended v0.3.9 build on main.
+If a credential was exposed, revoke or replace it using the service's account settings; for a potentially exposed Discord token, secure your account and sign out of other sessions. Review Last.fm's current requirements before creating a replacement API key.
+
+Reports are handled on a best-effort basis. No response deadline or bounty is promised.
+
+### Scope
+
+In scope: unexpected credential disclosure by the plugin; publication despite failed account/privacy checks or pause; unsafe handling of track metadata and links; bypass of artwork validation; and plugin-specific supply-chain or parsing flaws.
+
+Out of scope: defects in the underlying services or host, account enforcement for using modified clients, and already-compromised machines. Report upstream defects to their respective maintainers.
+
+### Supply-chain precautions
+
+Use the commit-pinned installation URL and verify the published SHA-256 before importing a local file. Neither a mutable branch nor an ordinary movable tag is an immutable reference. Do not append credentials to an installation URL. The URL installer does not enforce our published checksum. A checksum published in the same repository cannot independently protect against compromise of that repository or its documentation. Prefer independently trusted signed release metadata when available; releases are not currently signed. See [RELEASES.md](RELEASES.md).
+
+### Maintainer application assets
+
+The v0.4.x default is the maintainer-owned application ID `1577714413283049472`. Starting with v0.4.3, the optional application ID field allows users to select their own authorized application. Clear and verify old presence before reloading; resume after reload. A blank field selects the default. The public verification key is not required. No bot token or OAuth client secret is needed. In the [Discord Developer Portal](https://discord.com/developers/applications), optional original or authorized images can be uploaded under Rich Presence / Art Assets with the exact names `music-large` and `music-small`. API-provided album artwork or text-only presence remains available without named assets. v0.4.0 album artwork and presence were reported working; named assets remain unverified. Deleting or restricting this application can still break presence. No automatic asset upload occurs.
+
+### Service terms and attribution
+
+Use is subject to the [Last.fm API terms](https://www.last.fm/api/tos), brand requirements and applicable service terms. Use non-commercially unless separately authorized. Listening data is attributed to Last.fm with a link, without exposing the username unless profile sharing is enabled. Complete English terms and current brand resources could not be retrieved in the previous review. Do not assume permission to use third-party logos or album artwork; GPL covers software, not these rights.

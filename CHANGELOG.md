@@ -2,12 +2,12 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 0.4.3 — Custom application ID preview
+## 0.4.3 — Current version
 
 - Add an optional editable public Discord application ID; blank retains the built-in default.
 - Validate IDs, bind the chosen application for each load, and pause/clear on changes before reload. Preserve privacy checks and fixed network hosts.
 - Use the selected application consistently for presence, asset lookup and proxy requests. Diagnostics reports selection status without printing the custom value.
-- 49 mocked regression groups passed; live verification pending.
+- 49 mocked regression groups passed. On December 2, 2026, the maintainer confirmed that the new settings were visible and Last.fm listening activity continued working on Windows and macOS. Promoted to main without executable changes.
 
 ## 0.4.2 — GitHub shortcut preview
 
@@ -15,7 +15,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 - Add a View on GitHub button to plugin settings with fixed public URL and clipboard/manual fallback.
 - Consolidate README; retain detailed security and release verification documentation.
-- 45 mocked regression groups passed; Rich Presence publishing logic and permissions unchanged. Live testing pending.
+- 45 mocked regression groups passed; Rich Presence publishing logic and permissions unchanged. Superseded by v0.4.3.
 
 ## 0.4.1 — Review follow-up preview
 
@@ -25,7 +25,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Guard post-unload event callbacks and call optional listener removers; isolate cleanup errors.
 - Retain fixed maintainer application ID and independent REST identity verification for account safety.
 - Expand GPL notices, source attribution, security documentation, pinned upstream references and checksum limitations.
-- All 42 local mocked regression groups passed. Live verification of this revision is pending.
+- All 42 local mocked regression groups passed. Superseded by v0.4.3.
 
 ## 0.4.0 — Development preview
 
@@ -38,7 +38,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Include full upstream author attribution inside the JavaScript and clarify modified-client risk, data handling, service terms and supply-chain limitations.
 - All 38 local mocked regression groups passed. The maintainer subsequently reported live Rich Presence and album artwork working with the new application; exact environment and named assets were not verified.
 
-## 0.3.9 — Current tested version
+## 0.3.9 — Previous tested version
 
 - Adopt GPL-3.0-or-later and retain upstream attribution; notice-only revision.
 
