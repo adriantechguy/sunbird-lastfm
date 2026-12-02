@@ -14,10 +14,10 @@ function runtime(opts={}){
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);if(opts.hookFails)throw Error('Hook unavailable');hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
- fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(resolve=>{resolveApi=resolve;});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
+ fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(resolve=>{resolveApi=resolve;});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:state.images??[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(/^https:\/\/discord\.com\/api\/v10\/oauth2\/applications\/[0-9]{17,20}\/assets$/.test(url))return response(state.namedBody??[{name:'music-large',id:ID},{name:'music-small',id:OTHER}],state.namedStatus||200);throw Error('Unexpected URL');},
  discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
- post:async(url,body)=>{calls.push({url,body});return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
+ post:async(url,body)=>{calls.push({url,body});if(state.proxyHang)return new Promise(()=>{});if(state.proxyStatus)return response({retry_after:120},state.proxyStatus);if(state.rejectArt===body.urls[0])return response([]);return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
  command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;if(state.noFrame)return null;if(state.nativeHang)return new Promise(()=>{});return emit();}}
  };
  function emit(){let original={status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(JSON.parse(JSON.stringify(output)));return null;}
@@ -240,6 +240,20 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('same title with changed artwork rebuilds immediately instead of using old asset',async()=>{
   let r=runtime({settings:{interval:'15'}});await r.tick(25);let before=track(r).assets.large_image;r.state.art=img.replace('c'.repeat(32),'d'.repeat(32));await r.tick(45);assert.ok(track(r).assets.large_image!==before);r.unload();
+ });
+ await test('album cover falls back to a second validated image if first proxy fails',async()=>{
+  const alt=img.replace('174s','300x300');let r=runtime({images:[{size:'large','#text':img},{size:'extralarge','#text':alt}],rejectArt:img});await r.tick(45);assert.ok(track(r).assets.large_image.endsWith(alt.slice(8)));assert.equal(r.calls.filter(x=>typeof x==='object').length,2);r.unload();
+ });
+ await test('cover fallback rejects untrusted URLs and honors rate limits or stalled requests',async()=>{
+  const alt=img.replace('174s','300x300');for(const opts of [{proxyStatus:429},{proxyHang:true}]){
+   let r=runtime({...opts,images:[{size:'large','#text':img},{size:'extralarge','#text':alt}]});await r.tick(45);assert.equal(r.calls.filter(x=>typeof x==='object').length,1);assert.ok(!track(r)?.assets?.large_image?.startsWith('mp:'));r.unload();
+  }
+  let r=runtime({rejectArt:img,images:[{size:'large','#text':img},{size:'extralarge','#text':'https://evil.example/i/u/'+ 'c'.repeat(32)+'.png'}]});await r.tick(45);assert.equal(r.calls.filter(x=>typeof x==='object').length,1);assert.ok(!track(r).assets.large_image.startsWith('mp:'));r.unload();
+ });
+ await test('art diagnostics distinguish disabled cover from missing API art and proxy failure',async()=>{
+  for(const [opts,expected] of [[{settings:{albumArt:false}},/Album cover disabled/],[{art:''},/No valid API cover/],[{proxyStatus:403},/Cover proxy unavailable/]]){
+   let r=runtime(opts);await r.tick(45);assert.match(r.report(),expected);r.unload();
+  }
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
