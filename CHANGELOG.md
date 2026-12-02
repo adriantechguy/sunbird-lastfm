@@ -7,10 +7,10 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Default refresh is 30 seconds; options are 15, 30, 45, 60, 90 and 120 seconds. Legacy 16-second and invalid values fall back to 30.
 - Harden privacy, account verification, cached and in-flight settings changes, encoded credential reflection, response validation and rate-limit handling.
 - Prioritize safe clearing, improve diagnostics and stop polling if the presence hook cannot register.
-- Link catalogue attribution and default album artwork to off for new installations; retain supported saved preferences.
+- Link catalogue attribution; resolve album artwork automatically using up to two validated API image URLs, with application-icon/text fallback. Remove the legacy artwork toggle; retain other supported preferences.
 - Reuse unchanged activity temporarily and cache its comparison key; retain artwork recovery and track changes.
 - Consolidate README; configure cross-platform regression CI and Dependabot.
-- 69 mocked regression groups passed in an adapted V8 harness. Native Node.js, CI and live desktop validation remain unverified. Stable promotion is pending.
+- 73 mocked regression groups passed in an adapted V8 harness. Native Node.js, CI and live desktop validation remain unverified. Stable promotion is pending.
 
 ## 0.4.3 — Stable fallback
 
