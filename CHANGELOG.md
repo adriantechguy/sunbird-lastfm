@@ -2,6 +2,25 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 0.3.8 — Preview
+
+### Reliability and efficiency
+
+- Stop all network polling on unsupported mobile platforms; pause Last.fm polling when activity authorization is unavailable.
+- Separate cached account, REST identity and activity-sharing checks. Recheck REST identity about every two minutes instead of every 30 seconds, while preserving the existing privacy-check interval and fail-closed behavior.
+- Avoid authorization invalidation on unrelated same-account profile updates. Settings events remain best effort; periodic checks remain necessary.
+- Deduplicate account lookups across polling and native publishing. Recover when a stalled operation settles, without issuing a clear on an unknown account.
+- Retry unexpected task failures with capped backoff. Retry native commands that produced no frame at a slower pace after the initial retry budget.
+- Report pending-operation ages in diagnostics and preserve native activities from other sources.
+- Prefer validated canonical Last.fm track URLs to preserve service-specific escaping.
+
+### Security and testing
+
+- Retain artwork allowlists, masked settings, account binding, opt-in publishing, activity conflict checks, and the established Rich Presence payload.
+- Clarify local JSON credential storage, host-level logging limits, cached authorization, and the external application ID dependency.
+- All 28 local mocked regression test groups passed. Live preview verification is pending.
+- True cancellation of stalled host operations, guaranteed remote clearing, and precise elapsed playback time are not available through the verified APIs.
+
 ## 0.3.7
 
 ### Settings and usability

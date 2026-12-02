@@ -7,25 +7,25 @@ const ID='123456789012345678', OTHER='234567890123456789', APP='1108588077900898
 const key='a'.repeat(32), img='https://lastfm-img.freetls.fastly.net/i/u/174s/'+ 'c'.repeat(32)+'.png';
 const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>typeof body==='string'?body:JSON.stringify(body)});
 function runtime(opts={}){
- let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0;
+ let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe;
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
- const p={platform:'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false});Object.assign(settings,opts.settings||{});return settings;}},
- gateway:{ready:'ready',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;},onUnload(fn){unload=fn;},
+ const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false});Object.assign(settings,opts.settings||{});return settings;}},
+ gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(){},showSheet(x){lastReport=x.text;return Promise.resolve();}},commands:{register(){return ()=>{};}},
  fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(url.startsWith('https://www.last.fm/user/'))return response(state.html||'');
  if(url===`https://discord.com/api/v10/oauth2/applications/${APP}/assets`)return response([{name:'lastfm-large',id:ID},{name:'lastfm-small',id:OTHER}]);throw Error('Unexpected URL');},
- discord:{me:async()=>({id:state.id}),get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
+ discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
  post:async(url,body)=>{calls.push({url,body});return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
- command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;if(state.nativeHang)return new Promise(()=>{});return emit();}}
+ command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;if(state.noFrame)return null;if(state.nativeHang)return new Promise(()=>{});return emit();}}
  };
  function emit(){let original={status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(JSON.parse(JSON.stringify(output)));return null;}
  const context=vm.createContext({phoenix:p,Date:class extends Date{static now(){return time;}}});
  vm.runInContext(src,context);
  async function flush(){for(let j=0;j<12;j++)await Promise.resolve();}
  async function tick(seconds){for(let i=0;i<seconds;i++){time+=1000;let ready=waiters.filter(x=>x.at<=time);waiters=waiters.filter(x=>x.at>time);for(const x of ready)x.resolve();await flush();}await flush();}
- return {state,settings,schema,calls,frames,logs,emit,tick,unload:()=>unload(),event:x=>handlers[x]?.(),press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
+ return {state,settings,schema,calls,frames,logs,emit,tick,unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),meCount:()=>meCount,releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
 }
 const track=r=>r.last()?.activities.find(a=>a.application_id===APP);
 const checks=[];async function test(name,fn){await fn();checks.push(name);console.log('PASS',name);}
@@ -49,5 +49,34 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('disabled publishing makes no network calls',async()=>{let r=runtime({settings:{publish:false}});await r.tick(50);assert.equal(r.calls.length,0);assert.equal(r.count(),0);r.unload();});
  await test('fixed application ID ignores legacy setting',async()=>{let r=runtime({settings:{applicationId:OTHER}});await r.tick(35);assert.equal(track(r).application_id,APP);assert.ok(r.calls.filter(x=>typeof x==='object').every(x=>x.url===`/applications/${APP}/external-assets`));r.unload();});
  await test('unload removes hook and attempts native clear',async()=>{let r=runtime();await r.tick(30);assert.ok(track(r));const n=r.count();r.unload();assert.equal(r.count(),n+1);assert.equal(track(r),undefined);});
+ await test('unsupported mobile never polls or issues native requests',async()=>{
+  for(const platform of ['ios','android']){let r=runtime({platform});await r.tick(180);assert.equal(r.calls.length,0);assert.equal(r.meCount(),0);assert.equal(r.count(),0);assert.match(r.report(),/Desktop publishing only/);r.unload();}
+ });
+ await test('authorization failure blocks Last.fm polling until permission returns',async()=>{
+  let r=runtime({privacy:false});await r.tick(90);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,0);r.state.privacy=true;await r.tick(60);assert.ok(track(r));r.unload();
+ });
+ await test('steady state reduces redundant identity requests but still checks privacy',async()=>{
+  let r=runtime();await r.tick(600);let ids=r.calls.filter(x=>x==='/users/@me').length,privacy=r.calls.filter(x=>x==='/users/@me/settings').length;assert.ok(ids<=6&&ids>=4, 'identity requests: '+ids);assert.ok(privacy>=18&&privacy<=21, 'privacy requests: '+privacy);console.log('  10-minute REST counts:',ids,'identity,',privacy,'privacy');assert.ok(track(r));r.unload();
+ });
+ await test('privacy revocation without a gateway event clears presence',async()=>{
+  let r=runtime();await r.tick(25);assert.ok(track(r));r.state.privacy=false;await r.tick(65);assert.equal(track(r),undefined);r.unload();
+ });
+ await test('same-account profile update does not force an unnecessary auth refresh',async()=>{
+  let r=runtime();await r.tick(25);assert.ok(track(r));let n=r.calls.filter(x=>x==='/users/@me/settings').length;r.event('user',{id:ID});r.emit();assert.ok(track(r));await r.tick(2);assert.equal(r.calls.filter(x=>x==='/users/@me/settings').length,n);r.unload();
+ });
+ await test('stalled owner check is deduplicated; no unsafe clear; clears when it settles',async()=>{
+  let r=runtime();await r.tick(25);assert.ok(track(r));r.state.meHang=true;await r.tick(10);let m=r.meCount(),n=r.count();r.press('stop');await r.tick(70);assert.equal(r.meCount(),m);assert.equal(r.count(),n);assert.match(r.report(),/Pending operations: me \(\d+s\)/);r.emit();assert.equal(track(r),undefined);r.releaseMe();await r.tick(70);assert.equal(track(r),undefined);assert.ok(r.count()>n);r.unload();
+ });
+ await test('unexpected polling task exception recovers',async()=>{
+  let r=runtime();await r.tick(25);let reads=0;Object.defineProperty(r.settings,'username',{configurable:true,get(){if(++reads===1)throw Error('transient getter failure');return 'test_user';}});r.state.song='Two';await r.tick(75);assert.equal(track(r).details,'Two');r.unload();
+ });
+ await test('no-frame native operation retries slowly after initial retry budget',async()=>{
+  let r=runtime({noFrame:true});await r.tick(120);assert.equal(r.count(),3);r.state.noFrame=false;await r.tick(330);assert.ok(track(r));assert.ok(r.count()>=4);r.unload();
+ });
+ await test('canonical Last.fm URL preserves slash escaping and rejects unsafe destinations',async()=>{
+  for(const url of ['http://www.last.fm/music/Artist/_/A%252FB','https://www.last.fm.evil.test/music/Artist/_/Bad','https://www.last.fm/music/Artist/_/%2e%2e','https://www.last.fm/music/Artist/_/%00']){
+   let r=runtime({apiBody:{recenttracks:{track:[{name:'A/B',artist:{'#text':'Artist'},album:{'#text':'Album'},url,'@attr':{nowplaying:'true'}}]}}});await r.tick(45);assert.equal(track(r).details_url,url.startsWith('http://www.last.fm/')?'https://www.last.fm/music/Artist/_/A%252FB':'https://www.last.fm/music/Artist/_/A%2FB');assert.equal(track(r).metadata.button_urls[1],track(r).details_url);r.unload();
+  }
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
