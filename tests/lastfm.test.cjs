@@ -261,5 +261,21 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
    let r=runtime(opts);await r.tick(90);assert.ok(!r.calls.some(x=>typeof x==='object'));assert.equal(track(r),undefined);r.unload();
   }
  });
+ await test('unconfigured credentials avoid all network and owner checks, then recover after silent setup',async()=>{
+  let r=runtime({settings:{apiKey:'',interval:'120'}});await r.tick(60);assert.equal(r.calls.length,0);assert.equal(r.meCount(),0);assert.match(r.report(),/Invalid or missing credentials/);
+  r.settings.apiKey=key;await r.tick(45);assert.ok(track(r));r.unload();
+ });
+ await test('removing credentials clears prior presence and stops subsequent polling',async()=>{
+  let r=runtime({settings:{interval:'120'}});await r.tick(25);assert.ok(track(r));r.settings.apiKey='';await r.tick(45);assert.equal(track(r),undefined);let n=r.calls.length;await r.tick(180);assert.equal(r.calls.length,n);r.unload();
+ });
+ await test('missing named application assets recover without waiting one hour',async()=>{
+  let r=runtime({art:'',namedBody:[],settings:{interval:'30'}});await r.tick(45);assert.ok(track(r));assert.equal(track(r).assets,undefined);r.state.namedBody=[{name:'music-large',id:ID},{name:'music-small',id:OTHER}];await r.tick(360);assert.equal(track(r).assets.large_image,ID);r.unload();
+ });
+ await test('pause without activity does not perform account lookups and disabled resume explains next step',async()=>{
+  let r=runtime({settings:{publish:false}});await r.tick(5);r.press('stop');await r.tick(20);assert.equal(r.meCount(),0);r.press('resume');assert.ok(r.toasts.some(x=>x.includes('Enable Publish Rich Presence first')));r.unload();
+ });
+ await test('settings retain preference keys and place publishing controls before appearance',async()=>{
+  let r=runtime({settings:{publish:false}}),keys=Object.keys(r.schema);assert.ok(keys.indexOf('publish')<keys.indexOf('format'));assert.ok(keys.indexOf('interval')<keys.indexOf('format'));assert.ok(keys.indexOf('customName')===keys.indexOf('format')+1);assert.ok(keys.indexOf('applicationId')>keys.indexOf('shareProfile'));assert.equal(r.schema.apiKey.type,'secret');assert.equal(r.schema.applicationId.type,'secret');r.unload();
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
