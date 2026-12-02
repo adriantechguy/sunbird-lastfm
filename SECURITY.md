@@ -33,7 +33,7 @@ The plugin does not directly read or request your Discord token, password or Las
 
 The plugin currently uses the public application ID and artwork assets referenced by Vencord's MusicRichPresence. The application is not controlled by this project; asset changes or removal can affect appearance and functionality. A dedicated application is not included in this update.
 
-The source has been reviewed with ChatGPT and Claude, and the current version has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs have been reviewed and the maintainer reported v0.3.8 working on Windows on December 2, 2026. This is a live compatibility report, not a comprehensive integration test or security audit.
+The source has been reviewed with ChatGPT and Claude, and the current version has mocked regression coverage. These reviews are AI-assisted source reviews, not independent professional audits or proof of live security. The runtime APIs have been reviewed. On December 2, 2026, the maintainer reported v0.3.9 working on Windows 11 26H2 and macOS 27.3 beta. These are live compatibility reports, not comprehensive integration tests or security audits. The setup shortcut opens only a fixed Last.fm HTTPS URL when pressed; no credentials are included in that URL.
 
 ### Reporting a vulnerability
 

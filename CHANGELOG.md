@@ -2,13 +2,13 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 0.3.9 — Preview (separate branch)
+## 0.3.9 — Current version
 
 - Adopt GPL-3.0-or-later and retain upstream attribution; notice-only revision.
 
 - Add a user-triggered **Create API key** shortcut with a fixed official Last.fm HTTPS destination and clipboard/manual URL fallback.
 - Explain Last.fm's December 2026 Pro requirements. No change to Rich Presence publishing logic or permissions.
-- 33 mocked test groups passed; live verification of the new button is pending.
+- 33 mocked test groups passed. Maintainer reports v0.3.9 working on Windows 11 26H2 and macOS 27.3 beta on December 2, 2026. Other compatible desktop builds remain unverified.
 
 ## 0.3.8 — Experimental
 

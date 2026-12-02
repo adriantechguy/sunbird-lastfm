@@ -8,12 +8,12 @@ const ID='123456789012345678', OTHER='234567890123456789', APP='1108588077900898
 const key='a'.repeat(32), img='https://lastfm-img.freetls.fastly.net/i/u/174s/'+ 'c'.repeat(32)+'.png';
 const response=(body,status=200)=>({status,ok:status>=200&&status<300,text:()=>typeof body==='string'?body:JSON.stringify(body)});
 function runtime(opts={}){
- let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe;
+ let time=1000000, waiters=[], hook, unload, schema, settings, logs=[], calls=[], frames=[], handlers={}, lastReport='', nativeCount=0, meCount=0, resolveMe, opened=[], copied=[], toasts=[];
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
  const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false});Object.assign(settings,opts.settings||{});return settings;}},
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;},onUnload(fn){unload=fn;},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
- log:{warn(x){logs.push(x);}},ui:{toast(){},showSheet(x){lastReport=x.text;return Promise.resolve();}},commands:{register(){return ()=>{};}},
+ log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
  fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(()=>{});return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(url.startsWith('https://www.last.fm/user/'))return response(state.html||'');
  if(url===`https://discord.com/api/v10/oauth2/applications/${APP}/assets`)return response([{name:'lastfm-large',id:ID},{name:'lastfm-small',id:OTHER}]);throw Error('Unexpected URL');},
@@ -26,7 +26,7 @@ function runtime(opts={}){
  vm.runInContext(src,context);
  async function flush(){for(let j=0;j<12;j++)await Promise.resolve();}
  async function tick(seconds){for(let i=0;i<seconds;i++){time+=1000;let ready=waiters.filter(x=>x.at<=time);waiters=waiters.filter(x=>x.at>time);for(const x of ready)x.resolve();await flush();}await flush();}
- return {state,settings,schema,calls,frames,logs,emit,tick,unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),meCount:()=>meCount,releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
+ return {state,settings,schema,calls,frames,logs,opened,copied,toasts,emit,tick,unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),meCount:()=>meCount,releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},last:()=>frames.at(-1),count:()=>nativeCount};
 }
 const track=r=>r.last()?.activities.find(a=>a.application_id===APP);
 const checks=[];async function test(name,fn){await fn();checks.push(name);console.log('PASS',name);}
@@ -84,6 +84,15 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('pause clears automatically after slow owner lookup recovers without a natural frame',async()=>{
   let r=runtime();await r.tick(25);assert.ok(track(r));r.state.meHang=true;await r.tick(10);let n=r.count();r.press('stop');await r.tick(25);assert.equal(r.count(),n);r.releaseMe();await r.tick(90);assert.equal(track(r),undefined);assert.ok(r.count()>n);r.unload();
+ });
+ await test('API creation opens only the fixed official URL on demand, without credentials',async()=>{
+  let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('createApiKey');assert.deepEqual(r.opened,['https://www.last.fm/api/account/create']);assert.equal(r.calls.length,0);assert.equal(r.copied.length,0);r.unload();r.press('createApiKey');assert.equal(r.opened.length,1);
+ });
+ await test('API creation falls back to copying the official URL when opening is unavailable or fails',async()=>{
+  for(const opts of [{noOpen:true},{openFails:true}]){let r=runtime({...opts,settings:{publish:false}});r.press('createApiKey');assert.deepEqual(r.copied,['https://www.last.fm/api/account/create']);assert.equal(r.opened.length,0);assert.equal(r.calls.length,0);r.unload();}
+ });
+ await test('API creation shows a manual URL if neither opening nor copying is supported',async()=>{
+  let r=runtime({platform:'ios',noOpen:true,noCopy:true});r.press('createApiKey');assert.ok(r.toasts.some(x=>x.includes('https://www.last.fm/api/account/create')));await r.tick(10);assert.equal(r.calls.length,0);r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
