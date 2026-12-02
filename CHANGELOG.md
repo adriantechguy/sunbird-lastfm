@@ -2,7 +2,34 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 0.3.9 — Current version
+## 0.4.2 — GitHub shortcut preview
+
+- Add a View on GitHub button to plugin settings with fixed public URL and clipboard/manual fallback.
+- Consolidate README; retain detailed security and release verification documentation.
+- 45 mocked regression groups passed; Rich Presence publishing logic and permissions unchanged. Live testing pending.
+
+## 0.4.1 — Review follow-up preview
+
+- Verify Last.fm's official November 26 API announcement; clarify that read access requires Pro for the key owner, unlike exempt scrobbling methods.
+- Use Last.fm capitalization and link back to Last.fm even with optional activity buttons disabled.
+- Remove ALM, LRM, RLM, BOM and bidirectional formatting controls while preserving emoji joiners.
+- Guard post-unload event callbacks and call optional listener removers; isolate cleanup errors.
+- Retain fixed maintainer application ID and independent REST identity verification for account safety.
+- Expand GPL notices, source attribution, security documentation, pinned upstream references and checksum limitations.
+- All 42 local mocked regression groups passed. Live verification of this revision is pending.
+
+## 0.4.0 — Development preview
+
+- Replace the borrowed MusicRichPresence application ID with the maintainer's own application ID.
+- Remove public-profile HTML scraping and its setting, including for upgraded installations with the old preference enabled.
+- Keep API-provided album artwork. Use optional original or authorized `music-large` / `music-small` application assets, or fall back to text when artwork is unavailable.
+- Strengthen text length and Unicode handling; reject reflected Last.fm API keys in parsed responses and activity data.
+- Extend mocked tests to cover missing assets, credential-containing errors, credential reflection, Unicode boundaries and legacy scraping settings.
+- Preserve the existing account binding, opt-in publishing, activity-sharing safeguards, buttons, backoff and API setup shortcut.
+- Include full upstream author attribution inside the JavaScript and clarify modified-client risk, data handling, service terms and supply-chain limitations.
+- All 38 local mocked regression groups passed. The maintainer subsequently reported live Rich Presence and album artwork working with the new application; exact environment and named assets were not verified.
+
+## 0.3.9 — Current tested version
 
 - Adopt GPL-3.0-or-later and retain upstream attribution; notice-only revision.
 

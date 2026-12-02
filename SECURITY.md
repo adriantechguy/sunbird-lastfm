@@ -18,7 +18,7 @@ The plugin does not directly read or request your Discord token, password or Las
 - When enabled, the artwork fallback retrieves your public Last.fm profile. Validated artwork URLs may be sent to Discord's external asset proxy.
 - Discord account and settings checks use the existing signed-in session. Account binding is automatic for the current plugin load.
 - Published activity includes track and artist information, optional album artwork and an approximate elapsed time. The optional profile link deliberately exposes your Last.fm username to viewers.
-- Credential fields are masked in the settings UI. Sunbird's current [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/console.rs) redacts secret values, including their URL-encoded forms, but this does not guarantee redaction in every native logging path. Protect your local configuration and never publish it.
+- Credential fields are masked in the settings UI. Sunbird's current [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/console.rs) redacts secret values, including their URL-encoded forms, but this does not guarantee redaction in every native logging path. Protect your local configuration and never publish it.
 
 ### Safeguards and limitations
 
@@ -38,3 +38,7 @@ The source has been reviewed with ChatGPT and Claude, and the current version ha
 ### Reporting a vulnerability
 
 Use [GitHub's Security Advisories page](https://github.com/adriantechguy/sunbird-lastfm/security/advisories) to report vulnerabilities privately if the **Report a vulnerability** option is enabled. Otherwise, request a private contact method from the maintainer without publicly disclosing vulnerability details. Do not post real API keys, tokens, account identifiers, private configuration, unredacted screenshots or debug logs. Rotate exposed credentials. If sharing diagnostics, remove personal information and any listening details you wish to keep private.
+
+### Later preview builds
+
+The latest development preview is v0.4.2. See its [security policy](https://github.com/adriantechguy/sunbird-lastfm/blob/v0.4.2-preview/SECURITY.md) for changes including removal of profile scraping, the maintainer-owned application, metadata hardening and user-triggered GitHub shortcut. This policy describes the recommended v0.3.9 build on main.
