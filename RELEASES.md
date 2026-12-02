@@ -1,6 +1,6 @@
 # Versioned source and integrity
 
-The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v1.0.1 is the stable version, based on the maintainer-tested v0.4.4 implementation with version identifiers changed only. Older snapshots remain available for rollback.
+The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v1.0.1 is the stable version, based on the maintainer-tested v0.4.4 implementation with version identifiers changed only. Older snapshots remain available for rollback. [Browse all former builds](archive/README.md), including the recovered v0.2.1 and separately labeled development variants.
 
 | Version | Source | Status |
 | --- | --- | --- |
@@ -29,15 +29,15 @@ The following builds were developed before the public repository was created. Re
 | 0.3.3 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.3/lastfm-rich-presence.js) | Rollback to the working v0.3.1 behavior after the button regression. |
 | 0.3.2 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.2/lastfm-rich-presence.js) | Experimental button changes; a regression prompted the subsequent rollback. |
 | 0.3.1 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.3.1/lastfm-rich-presence.js) | Working automatic desktop presence and clearing, album metadata, artwork and elapsed timer. |
-| 0.2.1 | Not published | Recorded artwork fixes and native-command diagnostics; original source not recovered for verification. |
+| 0.2.1 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/6741a7cdace50027f00135b496caa3174f437d97/archive/v0.2.1/lastfm-rich-presence.js) | Recovered complete pasted development source; artwork fixes and native-command diagnostics. |
 | 0.2.0 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.2.0/lastfm-rich-presence.js) | Expanded visual presentation, album artwork, links and diagnostics; automatic publishing was still limited. |
 | 0.1.0 | [Archived source](https://github.com/adriantechguy/sunbird-lastfm/blob/5018d31a7538e203bb5175eb1ef8e762c1a3b7a3/archive/v0.1.0/lastfm-rich-presence.js) | Initial proof of concept: Last.fm now-playing, experimental desktop presence and local mobile preview. |
 
-The v0.1.0, v0.2.0 and v0.3.1–v0.3.6 sources were recovered from preserved development files and archived with notices. The v0.2.1 entry is supported by the development record only. No separate v0.3.0 artifact was verified; numbering gaps are not assumed to be releases. v0.3.7 was the first version originally committed to the public repository. Earlier source was archived retrospectively. Intermediate builds with the same version number are not treated as distinct releases. Use the current stable source rather than these historical development builds.
+The v0.1.0, v0.2.0 and v0.3.1–v0.3.6 sources were recovered from preserved development files and archived with notices. The complete v0.2.1 source was subsequently recovered from a saved pasted-text artifact; the archived copy adds the GPL license and archival notices. No separate v0.3.0 artifact was verified; numbering gaps are not assumed to be releases. v0.3.7 was the first version originally committed to the public repository. Earlier source was archived retrospectively. Intermediate builds with the same version number are not treated as distinct releases; two separately labeled v0.4.4 development variants are also preserved in the archive. Use the current stable source rather than these historical development builds.
 
 ### Historical source integrity
 
-Archived files are pinned to commit `5018d31a7538e203bb5175eb1ef8e762c1a3b7a3`. These hashes refer to the licensed archival copies, not the original private file bytes.
+The eight earlier archives are pinned to commit `5018d31a7538e203bb5175eb1ef8e762c1a3b7a3`; v0.2.1 is pinned to `6741a7cdace50027f00135b496caa3174f437d97`. These hashes refer to the licensed archival copies, not the original private file bytes.
 
 | Version | SHA-256 |
 | --- | --- |
@@ -47,6 +47,7 @@ Archived files are pinned to commit `5018d31a7538e203bb5175eb1ef8e762c1a3b7a3`. 
 | 0.3.3 | `d3d37fcbf7dace5aa5e0cf5bf1a802cfbfaed8b068fe5b27eb39dbc8435b996a` |
 | 0.3.2 | `a678346b6ebc4d333c1c7be27eb49f8580b11302819d2634d869cc0fef527071` |
 | 0.3.1 | `c0212e99981b3cf8788f3954d13a3e3e48aba19ca26058bc5ae604bc156274e8` |
+| 0.2.1 | `1ff9745920a35d5ae633b1326f84aadae3aefb3110f439ce1b925e1ac73eec27` |
 | 0.2.0 | `42731b7044109041aa79d2c0f2976fe7d5790e1e389b0e7d9ef9410b5d3b5e2b` |
 | 0.1.0 | `f58c869b90d53349a04a90db0897618f3cfd112e4bb66dc35f47315c5ba7b293` |
 
