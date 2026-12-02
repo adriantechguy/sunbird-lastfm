@@ -17,6 +17,18 @@ This project is not affiliated with Discord, Sunbird, Last.fm, Vencord or Equico
 
 ## Installation
 
+### Install from URL
+
+In Sunbird, choose **Install Plugin from URL**, paste the following HTTPS URL, and click **Install Plugin**:
+
+```text
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/main/lastfm-rich-presence.js
+```
+
+This URL requires the repository to be public. While it is private, download the JavaScript through your authenticated GitHub session and import it locally instead. Do not put GitHub access tokens into installation URLs. The `main` URL follows the latest source on that branch; review changes before installing.
+
+### Manual installation
+
 1. Import `lastfm-rich-presence.js` into Sunbird's plugin manager.
 2. Enable the plugin and enter your own Last.fm username and API key (not your password or shared secret).
 3. Enable Publish Rich Presence and make sure Discord activity sharing is enabled.
