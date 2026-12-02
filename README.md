@@ -5,7 +5,7 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 **Current version: v0.4.3 · Windows and macOS tested** · [GPL-3.0-or-later](LICENSE) · No external dependencies
 
 > [!WARNING]
-> **Vibe-coded and unaudited.** This unofficial plugin was primarily developed using ChatGPT with iterative testing and feedback. It has mocked regression coverage, not an independent professional security audit. Use at your own risk.
+> **Vibe-coded and unaudited.** This unofficial plugin was primarily developed using ChatGPT, with code and security reviews by ChatGPT and Claude, and iterative testing and feedback from the maintainer. It has mocked regression coverage, not an independent professional security audit. Use at your own risk.
 >
 > **Modified client.** Requires Sunbird-patched desktop Phoenix, not the official Discord client. Unauthorized client modifications may violate [Discord's Terms of Service](https://discord.com/terms) and lead to account enforcement.
 
