@@ -4,7 +4,7 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 
 | Version | Source | Status |
 | --- | --- | --- |
-| 0.4.4 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/81e96fbaf7463c5c4343aa6971dab838c0050a76/lastfm-rich-presence.js) | Ready for desktop validation; 78 mocked groups in adapted V8 harness; CI and live tests pending |
+| 0.4.4 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/fcc3831db495022beeadc6e968e9ae4ae70d3f56/lastfm-rich-presence.js) | Ready for desktop validation; 78 mocked groups in adapted V8 harness; CI and live tests pending |
 | 0.4.3 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js) | Current version; Windows/macOS tested; 49 mocked test groups |
 | 0.4.2 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dbd4468555f9d063be8d5e4c6c13021f705ff3c6/lastfm-rich-presence.js) | Historical preview; 45 mocked test groups |
 | 0.4.1 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/47bcafdf9f573a26d11501adc37cab6c870b2ef6/lastfm-rich-presence.js) | Historical preview; 42 mocked test groups |
@@ -15,10 +15,10 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 
 ## SHA-256
 
-**0.4.4** (commit `81e96fbaf7463c5c4343aa6971dab838c0050a76`)
+**0.4.4** (commit `fcc3831db495022beeadc6e968e9ae4ae70d3f56`)
 
 ```text
-e798da1dfcd5238fe2cc62ca9167103f80d78bd99be3e067233168c4594e846c
+2ea69d69849c7c54d4be20ececc4c794ee3abe98fa6dbe1f43f1e5c4d3a35ddc
 ```
 
 **0.4.3** (commit `54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a`)
@@ -90,14 +90,14 @@ Download the exact commit-pinned URL and compare the SHA-256 of the file with th
 **Windows PowerShell**
 
 ```powershell
-curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/81e96fbaf7463c5c4343aa6971dab838c0050a76/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/fcc3831db495022beeadc6e968e9ae4ae70d3f56/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 (Get-FileHash -Algorithm SHA256 .\lastfm-rich-presence.js).Hash.ToLower()
 ```
 
 **macOS / Linux**
 
 ```sh
-curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/81e96fbaf7463c5c4343aa6971dab838c0050a76/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/fcc3831db495022beeadc6e968e9ae4ae70d3f56/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 shasum -a 256 lastfm-rich-presence.js
 ```
 
