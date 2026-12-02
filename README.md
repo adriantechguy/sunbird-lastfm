@@ -30,24 +30,24 @@ Use the desktop Sunbird build for Windows, macOS (Apple silicon), or Linux, not 
 2. Paste this URL and select **Install Plugin**.
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/47bcafdf9f573a26d11501adc37cab6c870b2ef6/lastfm-rich-presence.js
 ```
 
-[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js)
+[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/47bcafdf9f573a26d11501adc37cab6c870b2ef6/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/47bcafdf9f573a26d11501adc37cab6c870b2ef6/lastfm-rich-presence.js)
 
 This preview URL is pinned to a specific Git commit, not a mutable branch or tag. Future pushes to `main` do not change the script at this URL. Review the source before installing. The SHA-256 checksum and historical rollback URL are listed in [RELEASES.md](RELEASES.md). Never append GitHub credentials or access tokens to installation URLs.
 
 Expected SHA-256 (v0.4.1 preview):
 
 ```text
-2fc94dd65e204c59a626031480446101a18c29f5463471361c75a65e75f2c990
+9df7f78625d6b953363aa1b067fd614c7d192d77692f2b8b4d3c9052e99fede5
 ```
 
 For the strongest verification, download the pinned file, calculate its SHA-256, compare it with the checksum, then import the verified local file. Sunbird's URL installer does not independently enforce this checksum. See [verification instructions](RELEASES.md#verify-before-installing).
 
 ### Manual installation
 
-Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
+Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/47bcafdf9f573a26d11501adc37cab6c870b2ef6/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
 
 ### Last.fm API access (December 2026)
 
@@ -220,7 +220,7 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## License
 
-The project is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Applicable upstream copyright, SPDX and dated modification notices are retained in the source. Copyright (c) 2026 adriantechguy (copyrightable modifications only). No claim is made to exclusive rights in non-protectable AI-generated material. The software license does not grant rights to third-party brands, services or artwork. It is distributed without warranty.
+The project is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Applicable upstream copyright, SPDX and dated modification notices are retained in the source. No claim is made to exclusive rights in non-protectable AI-generated material. The software license does not grant rights to third-party brands, services or artwork. It is distributed without warranty.
 
 ## Credits
 

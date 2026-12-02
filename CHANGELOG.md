@@ -4,6 +4,8 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 
 ## 0.4.1 — Review follow-up preview
 
+- Notice-only revision: remove maintainer-specific copyright line; upstream notices and GPL terms retained. No runtime changes.
+
 - Verify Last.fm's official November 26 API announcement; clarify that read access requires Pro for the key owner, unlike exempt scrobbling methods.
 - Use Last.fm capitalization and link back to Last.fm even with optional activity buttons disabled.
 - Remove ALM, LRM, RLM, BOM and bidirectional formatting controls while preserving emoji joiners.
