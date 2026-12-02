@@ -2,7 +2,17 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 0.4.3 — Current version
+## 0.4.4 — Finalized for desktop validation
+
+- Default refresh is 30 seconds; options are 15, 30, 45, 60, 90 and 120 seconds. Legacy 16-second and invalid values fall back to 30.
+- Harden privacy, account verification, cached and in-flight settings changes, encoded credential reflection, response validation and rate-limit handling.
+- Prioritize safe clearing, improve diagnostics and stop polling if the presence hook cannot register.
+- Link catalogue attribution and default album artwork to off for new installations; retain supported saved preferences.
+- Reuse unchanged activity temporarily and cache its comparison key; retain artwork recovery and track changes.
+- Consolidate README; configure cross-platform regression CI and Dependabot.
+- 69 mocked regression groups passed in an adapted V8 harness. Native Node.js, CI and live desktop validation remain unverified. Stable promotion is pending.
+
+## 0.4.3 — Stable fallback
 
 - Add an optional editable public Discord application ID; blank retains the built-in default.
 - Validate IDs, bind the chosen application for each load, and pause/clear on changes before reload. Preserve privacy checks and fixed network hosts.
