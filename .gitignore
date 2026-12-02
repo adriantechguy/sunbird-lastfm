@@ -1,0 +1,26 @@
+# Local secrets and configuration
+.env
+.env.*
+*.local.json
+*.local.js
+config.local.*
+credentials.json
+secrets.json
+*.pem
+*.key
+
+# Local logs and diagnostics
+*.log
+logs/
+debug-dumps/
+
+# Dependencies and generated output
+node_modules/
+coverage/
+dist/
+
+# Editor and operating-system metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

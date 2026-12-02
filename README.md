@@ -1,69 +1,149 @@
 # Last.fm Rich Presence for Sunbird
 
-A JavaScript plugin for [Sunbird](https://sunbird.tools/) and Discord Phoenix. Inspired by [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence).
+Display your currently playing Last.fm track on Discord through [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-## Disclaimer — Vibe-coded project
+**Current version:** 0.3.7 · **Status:** Experimental desktop plugin · **Dependencies:** None
 
-This unofficial plugin was primarily vibe-coded using ChatGPT, with iterative testing and feedback from the maintainer. Earlier desktop revisions have been tested in Phoenix, and v0.3.7 has automated mock-runtime regression tests. It has not been independently security-audited. Bugs, vulnerabilities and compatibility issues may exist. Use at your own risk.
+> [!WARNING]
+> **Vibe-coded project.** This unofficial plugin was primarily developed using ChatGPT, with iterative testing and feedback from the maintainer. Earlier desktop revisions were tested in Phoenix; v0.3.7 has mocked regression coverage but still needs live verification. No independent professional security audit has been performed. Bugs, security vulnerabilities and compatibility issues may exist. Use at your own risk. Modified Discord clients may also carry account enforcement risk.
 
-This project is not affiliated with Discord, Sunbird, Last.fm, Vencord or Equicord.
+[Installation](#installation) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Security](#security-and-privacy) · [Changelog](CHANGELOG.md)
 
 ## Features
 
-- Automatic Last.fm polling, presence updates and clearing when playback ends.
-- Album artwork, Last.fm logo, optional profile and track buttons, and approximate elapsed time.
-- Configurable activity display and refresh interval.
-- Masked credentials, automatic account binding, activity-sharing checks, bounded request waits and retry limits.
+- Automatically publishes, updates and clears Last.fm Rich Presence on desktop.
+- Displays track, artist, album artwork, Last.fm logo and an optional elapsed timer.
+- Supports clickable metadata, optional profile and track buttons, and custom activity headings.
+- Includes automatic account binding, activity-sharing checks, masked credentials, bounded request waits and retry limits.
+- No manual Discord user ID, application ID or token required.
 
 ## Installation
 
-### Install from URL
+### Install from URL (recommended)
 
-In Sunbird, choose **Install Plugin from URL**, paste the following HTTPS URL, and click **Install Plugin**:
+1. Open Sunbird's plugin manager and select **Install Plugin from URL**.
+2. Paste this URL and select **Install Plugin**.
 
 ```text
 https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/main/lastfm-rich-presence.js
 ```
 
-[View raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/main/lastfm-rich-presence.js) · [Review plugin source](lastfm-rich-presence.js)
+[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/main/lastfm-rich-presence.js) · [Review source](lastfm-rich-presence.js)
 
-The repository is public, so no GitHub authentication should be required. Do not put GitHub access tokens into installation URLs. The `main` URL follows the latest source on that branch; review changes before installing. If URL installation fails, use the manual method below.
+The public URL follows the latest commit on `main`. Review the source before installing; it is not pinned to a specific version. Never append GitHub credentials or access tokens to the URL.
 
 ### Manual installation
 
-1. Import `lastfm-rich-presence.js` into Sunbird's plugin manager.
-2. Enable the plugin and enter your own Last.fm username and API key (not your password or shared secret).
-3. Enable Publish Rich Presence and make sure Discord activity sharing is enabled.
-4. Use Diagnostics to check account authorization and publishing status.
+Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/main/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
 
-The plugin uses a fixed public application ID and does not require a Discord token or a manually entered user ID. Buttons are normally only visible to other users. Before uninstalling, use Pause and clear presence and confirm that the activity is gone.
+### First-time setup
 
-## Security and privacy
+1. Enable the plugin.
+2. Set your Last.fm username and API key using the **Edit** buttons. Obtain an API key from the [Last.fm API](https://www.last.fm/api/) if needed.
+3. Enable Discord activity sharing and turn on **Publish Rich Presence** in the plugin.
+4. Play music that scrobbles to Last.fm, then open **Diagnostics** to check authorization and publishing.
 
-The plugin needs Sunbird's HTTP, Discord and Hooks permissions; Hooks grants broad access. Only install copies from a source you trust. The plugin does not request a Discord token or download executable code.
+Do not enter your Last.fm password or shared secret. Publishing is disabled by default.
 
-Network requests retrieve Last.fm now-playing data using the configured username and API key, optionally fetch the public Last.fm profile for artwork, and retrieve or proxy Discord application artwork. Presence updates use the existing native Discord session. The username is intentionally shared in the optional profile link.
+## Configuration
 
-Publishing is opt-in. The plugin checks the signed-in account, the global activity-sharing setting and outgoing presence status. These checks are not atomic with gateway transmission, and per-server privacy is not independently verified. The legacy settings endpoint may become unavailable; publication then fails closed. Masked fields do not guarantee encryption at rest. Native request deadlines bound JavaScript waiting but cannot cancel underlying requests. Clearing on unload is best effort; pause and verify remote clearing before removal.
+| Setting | Description | Default |
+| --- | --- | --- |
+| Publish Rich Presence | Enables automatic desktop publishing. | Off |
+| Share Last.fm profile / Show track button | Adds optional links to your activity. | Off |
+| Clickable links | Links track, artist and album metadata where available. | On |
+| Hide with other music | Avoids publishing alongside another listening activity. | On |
+| Hide with other activity | Avoids publishing alongside non-custom activities. | Off |
+| Name format / Custom status name | Chooses the activity heading or a custom template. | Song - artist |
+| Status display type | Chooses the heading, artist or track in supported member-list displays. | Heading |
+| Use listening status | Shows Listening rather than Playing. | On |
+| Show album cover / Show Last.fm logo | Controls artwork and logo display. | On |
+| Public profile artwork fallback | Checks your public Last.fm profile when API artwork is missing. | On |
+| Show elapsed timer | Displays an approximate timer starting when the track is detected. | On |
+| Refresh interval | Polls Last.fm every 16, 30 or 60 seconds, subject to backoff. | 16 seconds |
 
-Do not include real API keys, account identifiers, tokens, screenshots, local configuration or debug logs in issue reports. Report suspected security issues privately to the repository maintainer when possible, and rotate any exposed credentials.
-
-The automated tests simulate the runtime; they are not a security audit of Sunbird or Discord Phoenix.
-
-For the standalone security policy, see [SECURITY.md](SECURITY.md).
+Custom headings support `{title}`, `{artist}` and `{album}`. Select **Custom** under **Name format** to use the template.
 
 ## Compatibility
 
-The desktop publishing approach was verified on Windows in earlier revisions. v0.3.7 has mocked regression coverage but still needs live verification. macOS and Linux are untested. Mobile publishing is not supported. Modified Discord clients may carry account enforcement risk.
+| Platform | Status |
+| --- | --- |
+| Windows | Earlier desktop revisions tested in Phoenix; v0.3.7 needs live verification. |
+| macOS / Linux | Desktop publishing path present; not live-tested. |
+| iOS / Android | Rich Presence publishing is not supported. |
 
-## Tests
+## Troubleshooting
 
-Requires Node.js 22 or newer. No external dependencies.
+Open **Diagnostics** in the plugin settings to identify the stage that is failing.
+
+| Symptom | What to check |
+| --- | --- |
+| Invalid or missing credentials | Re-enter the Last.fm username and API key. |
+| Nothing currently playing | Confirm Last.fm shows the track as now playing, not merely in recent history. |
+| Privacy blocked / account unavailable | Verify Discord activity sharing and account sign-in. The plugin will not bypass an unavailable privacy check. |
+| Account changed | Clear the old activity if possible, then reload the plugin for the new account. |
+| Paused | Select **Resume publishing** and confirm publishing is enabled. |
+| No outgoing frame | Verify desktop compatibility and try reloading the plugin. |
+| No album cover | Enable the public profile artwork fallback and use **Refresh / clear artwork cache**. Some tracks have no usable artwork. |
+| Status hidden | Check Invisible status and the two activity-conflict settings. |
+| Buttons not visible | View the profile from another account; buttons may not appear on your own profile. |
+
+The polling interval is not a guaranteed publication interval: native publishing is throttled and requests may be backed off. Allow time for playback changes to propagate.
+
+### Disable or uninstall
+
+Select **Pause and clear presence**, verify that the activity disappears (preferably from another account), then disable or remove the plugin. Use **Resume publishing** if you only paused it temporarily.
+
+## Security and privacy
+
+This plugin is experimental. Review the source and trust the installation URL before granting permissions.
+
+### Permissions
+
+| Permission | Purpose |
+| --- | --- |
+| HTTP | Retrieve Last.fm playback data, public profile artwork and Discord application assets. |
+| Discord | Check the signed-in account and activity-sharing preference, resolve artwork and request native presence updates. |
+| Hooks | Add the plugin's activity to outgoing presence frames. This permission grants broad access in Sunbird. |
+
+The plugin does not request your Discord token, password or Last.fm shared secret. It does not download or execute additional code.
+
+### Data handling
+
+- Your configured Last.fm username and API key are sent to the Last.fm API over HTTPS; the key is included in the API query string.
+- When enabled, the artwork fallback retrieves your public Last.fm profile. Validated artwork URLs may be sent to Discord's external asset proxy.
+- Discord account and settings checks use the existing signed-in session. Account binding is automatic for the current plugin load.
+- Published activity includes track and artist information, optional album artwork and an approximate elapsed time. The optional profile link deliberately exposes your Last.fm username to viewers.
+- Credential fields are masked in the settings UI. Encryption at rest depends on the host; masking alone is not encryption.
+
+### Safeguards and limitations
+
+- Publishing is opt-in. The plugin checks account consistency, global activity sharing and outgoing presence status. Unknown or failed authorization blocks new activity injection.
+- Account and privacy checks are cached and cannot be atomic with gateway transmission. Per-server activity privacy is not independently verified.
+- The legacy Discord settings endpoint may become unavailable. In that case, publishing fails closed. Clearing a previously published activity may still fail if account verification or native publishing is unavailable.
+- Request deadlines bound JavaScript waiting; they cannot cancel an outstanding native request. Retries and caching limit repeated work.
+- Clearing on unload is best effort. Use **Pause and clear presence** and verify that the activity disappears before unloading or uninstalling.
+- Automated tests use a simulated runtime, not real authenticated accounts. Neither the plugin nor the underlying modified client has been independently security-audited as part of this project.
+
+### Reporting a vulnerability
+
+Report suspected vulnerabilities privately to the maintainer where possible. Do not post real API keys, tokens, account identifiers, private configuration, unredacted screenshots or debug logs. Rotate exposed credentials. If sharing diagnostics, remove personal information and any listening details you wish to keep private.
+
+See also the standalone [security policy](SECURITY.md).
+
+## Development and testing
+
+Node.js 22 or newer is recommended. No npm packages are required.
 
 ```sh
 node --check lastfm-rich-presence.js
 node tests/lastfm.test.cjs
 ```
 
-Tests use a simulated Phoenix runtime and synthetic credentials. They do not authenticate to Discord or Last.fm.
+The test suite uses synthetic identities and credentials in a mocked Phoenix runtime. It does not authenticate to Discord or Last.fm. Passing tests do not establish live compatibility or guarantee security.
 
+See [CHANGELOG.md](CHANGELOG.md) for version history. A software license has not yet been selected.
+
+## Credits
+
+Inspired by [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence). This project is unofficial and is not affiliated with Discord, Sunbird, Last.fm, Vencord or Equicord.
