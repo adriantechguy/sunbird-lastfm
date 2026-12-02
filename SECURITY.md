@@ -1,10 +1,8 @@
 # Security and privacy
 
-## Status and supported versions
-
 This unofficial plugin is experimental, AI-assisted and has not received an independent professional security audit. It runs in a modified Discord client with the `http`, `discord` and `hooks` permissions. Review the source and the installation URL before granting permissions.
 
-v0.3.9 is the recommended, maintainer-tested version on the main branch. v0.4.0 is a development preview with a new application ID and 38 passing mocked test groups; it still needs live verification. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
+v0.3.9 remains the recommended Windows/macOS-tested version on main. The maintainer reported v0.4.0 publishing Rich Presence with the new application ID. v0.4.1 is a follow-up preview with 42 passing mocked test groups; it still needs live verification. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
 
 ### Permissions
 
@@ -21,20 +19,20 @@ The plugin does not directly read or request your Discord token, password or Las
 - The configured Last.fm username and API key are sent to Last.fm over HTTPS. Its API requires the key in the query string.
 - v0.4.0 no longer fetches or parses public profile HTML. API-provided album artwork must match a strict HTTPS CDN host and path allowlist. Validated URLs may be sent to Discord's external-asset endpoint, and its returned asset path is revalidated.
 - The Discord account and activity settings checks use the signed-in session and include the undocumented legacy settings endpoint. These APIs can change or stop working.
-- Published activity contains track, artist and optional album information, links and an approximate elapsed time. Enabling profile sharing intentionally exposes your Last.fm username to viewers.
-- Credentials are masked in settings. Sunbird's [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/console.rs) redacts secret values and URL-encoded forms, but complete native logging redaction is not guaranteed. Protect local configuration and never publish it.
+- Published activity contains track, artist and optional album information, links and an approximate elapsed time. Enabling profile sharing intentionally exposes your Last.fm username to viewers. When optional profile and track buttons are disabled or invalid, a non-personal Last.fm homepage button preserves attribution.
+- Credentials are masked in settings. Sunbird's [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/console.rs) redacts secret values and URL-encoded forms, but complete native logging redaction is not guaranteed. Protect local configuration and never publish it.
 - There is no plugin telemetry or maintainer-controlled collection endpoint. Requests are limited by the plugin to Last.fm and Discord. The setup button opens only the official Last.fm API creation page on explicit user action and includes no credentials.
-- Artwork references and asset metadata are cached in memory for up to one hour on success, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin.
+- Artwork references and asset metadata are cached in memory for up to one hour on success, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin. The reviewed HTTP response interface does not expose response headers, so HTTP cache directives cannot currently be enforced by this plugin.
 
 ### Safeguards and limitations
 
 - Publishing is opt-in and fails closed when the cached account identity or global activity-sharing authorization is unavailable. Per-server activity privacy is not independently verified.
-- Account verification and gateway transmission cannot be atomic. Cached local account checks occur about every 5 seconds, REST identity about every 120 seconds, and activity-sharing checks about every 30 seconds, subject to latency, backoff and invalidation.
+- Account verification and gateway transmission cannot be atomic. The host's cached me() result is cross-checked against REST identity, rather than relying on a single cached account source. Cached local account checks occur about every 5 seconds, REST identity about every 120 seconds, and activity-sharing checks about every 30 seconds, subject to latency, backoff and invalidation.
 - Privacy and identity failures block new activity. Previously published presence may remain if the native command or account lookup is unavailable. A clear is never intentionally issued for an unknown account.
 - Request deadlines bound JavaScript waiting but cannot cancel outstanding native operations. A stalled operation is not duplicated. If it later settles, retries can resume.
 - Response-size limits apply after retrieval by the host, not to native network download size or memory usage. Sunbird's current HTTP API does not expose a redirect-control option; the plugin cannot guarantee that the host or Discord's asset proxy refuses redirects.
-- Text is bounded to 128 UTF-16 units without splitting a surrogate pair; generated links use fixed HTTPS destinations and have length limits. The new tests check reflected API keys in selected responses and output paths. Host logging and all conceivable encodings are not covered by these tests.
-- Clearing on unload is best effort. Select **Pause and clear presence** and verify clearing before uninstalling or upgrading. Only run one version at a time; v0.4.0 has a different application ID.
+- Text is bounded to 128 UTF-16 units without splitting a surrogate pair; bidirectional formatting marks and BOM are stripped while legitimate emoji joiners are preserved; generated links use fixed HTTPS destinations and have length limits. The new tests check reflected API keys in selected responses and output paths. Host logging and all conceivable encodings are not covered by these tests.
+- On unload, the plugin guards callbacks against further state changes and invokes registration removers when supplied, isolating cleanup errors. The reviewed host API declares phoenix.on() as returning void, so physical listener removal on those builds depends on the runtime. Clearing on unload is best effort. Select **Pause and clear presence** and verify clearing before uninstalling or upgrading. Only run one version at a time; v0.4.x uses a different application ID from v0.3.x. The fixed, validated-by-construction application ID prevents arbitrary application destinations; deletion or restriction of that application can still break presence.
 - Tests use a simulated runtime, not real authenticated accounts. Neither the plugin nor the underlying modified client has received an independent security audit.
 
 ### Reporting a vulnerability
@@ -55,4 +53,4 @@ Out of scope: defects in the underlying services or host, account enforcement fo
 
 ### Supply-chain precautions
 
-Use the commit-pinned installation URL and verify the published SHA-256 before importing a local file. Neither a mutable branch nor an ordinary movable tag is an immutable reference. Do not append credentials to an installation URL. The URL installer does not enforce our published checksum. See [RELEASES.md](RELEASES.md).
+Use the commit-pinned installation URL and verify the published SHA-256 before importing a local file. Neither a mutable branch nor an ordinary movable tag is an immutable reference. Do not append credentials to an installation URL. The URL installer does not enforce our published checksum. A checksum published in the same repository cannot independently protect against compromise of that repository or its documentation. Prefer independently trusted signed release metadata when available; releases are not currently signed. See [RELEASES.md](RELEASES.md).

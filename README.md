@@ -2,10 +2,10 @@
 
 Display your currently playing Last.fm track on Discord through [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**Preview build:** 0.4.0 · **Recommended tested version:** 0.3.9 · **Status:** Experimental desktop plugin · **Dependencies:** None · **License:** [GPL-3.0-or-later](LICENSE)
+**Preview build:** 0.4.1 · **Recommended tested version:** 0.3.9 · **Status:** Experimental desktop plugin · **Dependencies:** None · **License:** [GPL-3.0-or-later](LICENSE)
 
 > [!WARNING]
-> **Vibe-coded project.** This unofficial plugin was primarily developed using ChatGPT with iterative testing and feedback. v0.3.9 was reported working on Windows 11 26H2 and macOS 27.3 beta; v0.4.0 has 38 mocked test groups but has not been tested live. No independent professional security audit has been performed. Use at your own risk.
+> **Vibe-coded project.** This unofficial plugin was primarily developed using ChatGPT with iterative testing and feedback. v0.3.9 was reported working on Windows 11 26H2 and macOS 27.3 beta; v0.4.0 was reported publishing Rich Presence successfully with the new application; v0.4.1 has 42 passing mocked test groups but has not been tested live. No independent professional security audit has been performed. Use at your own risk.
 
 [Installation](#installation) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Security](#security-and-privacy) · [Changelog](CHANGELOG.md)
 
@@ -22,35 +22,37 @@ Display your currently playing Last.fm track on Discord through [Sunbird](https:
 
 ## Installation
 
+Use the desktop Sunbird build for Windows, macOS (Apple silicon), or Linux, not the Android APK patcher. See the [desktop installation instructions](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md) in the reviewed upstream revision, and [Sunbird's website](https://sunbird.tools/) for current downloads. The reviewed source revision is not a claim that those exact builds were live-tested.
+
 ### Install the preview from a verified, pinned URL
 
 1. Open Sunbird's plugin manager and select **Install Plugin from URL**.
 2. Paste this URL and select **Install Plugin**.
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js
 ```
 
-[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js)
+[Raw JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js) · [Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js)
 
 This preview URL is pinned to a specific Git commit, not a mutable branch or tag. Future pushes to `main` do not change the script at this URL. Review the source before installing. The SHA-256 checksum and historical rollback URL are listed in [RELEASES.md](RELEASES.md). Never append GitHub credentials or access tokens to installation URLs.
 
-Expected SHA-256 (v0.4.0 preview):
+Expected SHA-256 (v0.4.1 preview):
 
 ```text
-61ec791b8e98885cdd0650fd503214267f61e7fd5c50479d5d31094cb406b4fe
+2fc94dd65e204c59a626031480446101a18c29f5463471361c75a65e75f2c990
 ```
 
 For the strongest verification, download the pinned file, calculate its SHA-256, compare it with the checksum, then import the verified local file. Sunbird's URL installer does not independently enforce this checksum. See [verification instructions](RELEASES.md#verify-before-installing).
 
 ### Manual installation
 
-Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
+Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js) and import the file through Sunbird's plugin manager.
 
 ### Last.fm API access (December 2026)
 
 > [!IMPORTANT]
-> Starting December 1, 2026, Last.fm requires Pro for creating new API keys and for methods outside its scrobbling exception. This plugin reads `user.getRecentTracks`; that method is not exempt. A key with active Pro-backed API access is required, even if ordinary scrobbling continues to work. See [Last.fm's updated announcement](https://www.reddit.com/r/lastfm/comments/1y5yhq8/api_update_pro_will_not_be_required_to_use/). Existing keys need not be recreated if they retain the necessary access.
+> From December 1, 2026, the account issuing an API key must have active Pro for new keys and non-exempt API methods. Existing keys can still submit scrobbles and use the exempt authentication and now-playing write methods without Pro. This plugin reads `user.getRecentTracks`, which is not exempt. The account that owns the API key must have active Pro; ordinary scrobbling alone does not demonstrate read access. See [Last.fm's official November 26 announcement](https://support.last.fm/t/api-update-pro-will-not-be-required-to-use-scrobbling-methods/121188). Existing keys need not be recreated if they retain the required access.
 
 ### Create an API key
 
@@ -61,9 +63,9 @@ Download [lastfm-rich-presence.js](https://raw.githubusercontent.com/adriantechg
 
 Never enter the shared secret or password into the plugin. You can review existing keys at [Your API accounts](https://www.last.fm/api/accounts). The plugin does not supply a shared or bundled API key.
 
-### Upgrading from v0.3.9
+### Upgrading
 
-Pause and clear the old activity, verify it disappears from another account, then uninstall v0.3.9 before installing v0.4.0. The application ID changed; do not leave both versions active. Retain your own Last.fm credentials securely and re-enter them if required by the host.
+Pause and clear the old activity, verify it disappears from another account, then uninstall the old version before installing v0.4.1. The application ID changed between v0.3.x and v0.4.x; do not leave both versions active. Retain your own Last.fm credentials securely and re-enter them if required by the host.
 
 ### First-time setup
 
@@ -76,7 +78,7 @@ Do not enter your Last.fm password or shared secret. Publishing is disabled by d
 
 ### Rollback
 
-If the new application does not work in your Phoenix build, clear and uninstall the preview and reinstall the pinned [v0.3.9 snapshot](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js). See [RELEASES.md](RELEASES.md).
+If the preview causes problems, clear and uninstall it and reinstall the pinned [v0.4.0 snapshot](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js) (reported working), or the [v0.3.9 snapshot](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js). See [RELEASES.md](RELEASES.md).
 
 ## Configuration
 
@@ -84,7 +86,7 @@ If the new application does not work in your Phoenix build, clear and uninstall 
 | --- | --- | --- |
 | Create API key | Opens Last.fm's official API account creation page, with clipboard/manual fallback. | Action |
 | Publish Rich Presence | Enables automatic desktop publishing. | Off |
-| Share Last.fm profile / Show track button | Adds optional links to your activity. | Off |
+| Share Last.fm profile / Show track button | Adds optional links to your activity. With both off, a Last.fm homepage attribution button remains; no username is included in that link. | Off |
 | Clickable links | Links track, artist and album metadata where available. | On |
 | Hide with other music | Avoids publishing alongside another listening activity. | On |
 | Hide with other activity | Avoids publishing alongside non-custom activities. | Off |
@@ -99,7 +101,7 @@ Custom headings support `{title}`, `{artist}` and `{album}`. Select **Custom** u
 
 ## Compatibility
 
-| Platform | v0.3.9 | v0.4.0 preview |
+| Platform | v0.3.9 | v0.4.1 preview |
 | --- | --- | --- |
 | Windows 11 26H2 | Maintainer-confirmed | Not live-tested |
 | macOS 27.3 beta | Maintainer-confirmed | Not live-tested |
@@ -107,7 +109,7 @@ Custom headings support `{title}`, `{artist}` and `{album}`. Select **Custom** u
 | Linux | Desktop publishing path present; not live-tested | Not live-tested |
 | iOS / Android | Unsupported | Unsupported; no automatic network polling |
 
-The maintainer reported v0.3.9 working on December 2, 2026. Exact Sunbird/Phoenix build numbers for those two tests have not been supplied. Compatibility depends on the host exposing the required APIs and native publishing functionality. See the [Sunbird project](https://github.com/sunbird-tools/sunbird).
+The maintainer reported v0.3.9 working on December 2, 2026 and later reported v0.4.0 publishing correctly; the exact v0.4.0 environment was not specified. Exact Sunbird/Phoenix build numbers for those two tests have not been supplied. Compatibility depends on the host exposing the required APIs and native publishing functionality. See the [Sunbird project](https://github.com/sunbird-tools/sunbird).
 
 ## Troubleshooting
 
@@ -116,7 +118,7 @@ Open **Diagnostics** in the plugin settings to identify the stage that is failin
 | Symptom | What to check |
 | --- | --- |
 | Invalid or missing credentials | Re-enter the Last.fm username and API key. |
-| Last.fm request failed | Check that the API key has active Pro-backed access to recent tracks, the key is valid, and Last.fm is reachable. Ordinary scrobbling working does not prove read API access. |
+| Last.fm request failed | Check that the API key owner has active Pro and recent-track access, the key is valid, and Last.fm is reachable. Ordinary scrobbling working does not prove read API access. |
 | Nothing currently playing | Confirm Last.fm shows the track as now playing, not merely in recent history. |
 | Privacy blocked / account unavailable | Verify Discord activity sharing and account sign-in. The plugin will not bypass an unavailable privacy check. |
 | Account changed | Clear the old activity if possible, then reload the plugin for the new account. |
@@ -134,11 +136,9 @@ Select **Pause and clear presence**, verify that the activity disappears (prefer
 
 ## Security and privacy
 
-## Status and supported versions
-
 This unofficial plugin is experimental, AI-assisted and has not received an independent professional security audit. It runs in a modified Discord client with the `http`, `discord` and `hooks` permissions. Review the source and the installation URL before granting permissions.
 
-v0.3.9 is the recommended, maintainer-tested version on the main branch. v0.4.0 is a development preview with a new application ID and 38 passing mocked test groups; it still needs live verification. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
+v0.3.9 remains the recommended Windows/macOS-tested version on main. The maintainer reported v0.4.0 publishing Rich Presence with the new application ID. v0.4.1 is a follow-up preview with 42 passing mocked test groups; it still needs live verification. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
 
 ### Permissions
 
@@ -155,20 +155,20 @@ The plugin does not directly read or request your Discord token, password or Las
 - The configured Last.fm username and API key are sent to Last.fm over HTTPS. Its API requires the key in the query string.
 - v0.4.0 no longer fetches or parses public profile HTML. API-provided album artwork must match a strict HTTPS CDN host and path allowlist. Validated URLs may be sent to Discord's external-asset endpoint, and its returned asset path is revalidated.
 - The Discord account and activity settings checks use the signed-in session and include the undocumented legacy settings endpoint. These APIs can change or stop working.
-- Published activity contains track, artist and optional album information, links and an approximate elapsed time. Enabling profile sharing intentionally exposes your Last.fm username to viewers.
-- Credentials are masked in settings. Sunbird's [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/main/crates/runtime/src/console.rs) redacts secret values and URL-encoded forms, but complete native logging redaction is not guaranteed. Protect local configuration and never publish it.
+- Published activity contains track, artist and optional album information, links and an approximate elapsed time. Enabling profile sharing intentionally exposes your Last.fm username to viewers. When optional profile and track buttons are disabled or invalid, a non-personal Last.fm homepage button preserves attribution.
+- Credentials are masked in settings. Sunbird's [settings persistence implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/js/mod.rs) serializes settings to a local JSON choices file without application-level encryption. Its [console implementation](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/crates/runtime/src/console.rs) redacts secret values and URL-encoded forms, but complete native logging redaction is not guaranteed. Protect local configuration and never publish it.
 - There is no plugin telemetry or maintainer-controlled collection endpoint. Requests are limited by the plugin to Last.fm and Discord. The setup button opens only the official Last.fm API creation page on explicit user action and includes no credentials.
-- Artwork references and asset metadata are cached in memory for up to one hour on success, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin.
+- Artwork references and asset metadata are cached in memory for up to one hour on success, and one minute on failure, with a bounded cache. No artwork files are stored by the plugin. The reviewed HTTP response interface does not expose response headers, so HTTP cache directives cannot currently be enforced by this plugin.
 
 ### Safeguards and limitations
 
 - Publishing is opt-in and fails closed when the cached account identity or global activity-sharing authorization is unavailable. Per-server activity privacy is not independently verified.
-- Account verification and gateway transmission cannot be atomic. Cached local account checks occur about every 5 seconds, REST identity about every 120 seconds, and activity-sharing checks about every 30 seconds, subject to latency, backoff and invalidation.
+- Account verification and gateway transmission cannot be atomic. The host's cached me() result is cross-checked against REST identity, rather than relying on a single cached account source. Cached local account checks occur about every 5 seconds, REST identity about every 120 seconds, and activity-sharing checks about every 30 seconds, subject to latency, backoff and invalidation.
 - Privacy and identity failures block new activity. Previously published presence may remain if the native command or account lookup is unavailable. A clear is never intentionally issued for an unknown account.
 - Request deadlines bound JavaScript waiting but cannot cancel outstanding native operations. A stalled operation is not duplicated. If it later settles, retries can resume.
 - Response-size limits apply after retrieval by the host, not to native network download size or memory usage. Sunbird's current HTTP API does not expose a redirect-control option; the plugin cannot guarantee that the host or Discord's asset proxy refuses redirects.
-- Text is bounded to 128 UTF-16 units without splitting a surrogate pair; generated links use fixed HTTPS destinations and have length limits. The new tests check reflected API keys in selected responses and output paths. Host logging and all conceivable encodings are not covered by these tests.
-- Clearing on unload is best effort. Select **Pause and clear presence** and verify clearing before uninstalling or upgrading. Only run one version at a time; v0.4.0 has a different application ID.
+- Text is bounded to 128 UTF-16 units without splitting a surrogate pair; bidirectional formatting marks and BOM are stripped while legitimate emoji joiners are preserved; generated links use fixed HTTPS destinations and have length limits. The new tests check reflected API keys in selected responses and output paths. Host logging and all conceivable encodings are not covered by these tests.
+- On unload, the plugin guards callbacks against further state changes and invokes registration removers when supplied, isolating cleanup errors. The reviewed host API declares phoenix.on() as returning void, so physical listener removal on those builds depends on the runtime. Clearing on unload is best effort. Select **Pause and clear presence** and verify clearing before uninstalling or upgrading. Only run one version at a time; v0.4.x uses a different application ID from v0.3.x. The fixed, validated-by-construction application ID prevents arbitrary application destinations; deletion or restriction of that application can still break presence.
 - Tests use a simulated runtime, not real authenticated accounts. Neither the plugin nor the underlying modified client has received an independent security audit.
 
 ### Reporting a vulnerability
@@ -189,15 +189,15 @@ Out of scope: defects in the underlying services or host, account enforcement fo
 
 ### Supply-chain precautions
 
-Use the commit-pinned installation URL and verify the published SHA-256 before importing a local file. Neither a mutable branch nor an ordinary movable tag is an immutable reference. Do not append credentials to an installation URL. The URL installer does not enforce our published checksum. See [RELEASES.md](RELEASES.md).
+Use the commit-pinned installation URL and verify the published SHA-256 before importing a local file. Neither a mutable branch nor an ordinary movable tag is an immutable reference. Do not append credentials to an installation URL. The URL installer does not enforce our published checksum. A checksum published in the same repository cannot independently protect against compromise of that repository or its documentation. Prefer independently trusted signed release metadata when available; releases are not currently signed. See [RELEASES.md](RELEASES.md).
 
 See also the standalone [security policy](SECURITY.md).
 
 ## Third-party services and artwork
 
-- **Last.fm:** Use is subject to the [API Terms of Service](https://www.last.fm/api/tos) and applicable service terms. Supply your own API key with the required access. The plugin uses the official read API rather than scraping profile HTML. Complete current API and artwork terms could not be independently reviewed; this is not a certification of compliance.
+- **Last.fm:** Use is subject to the [API Terms of Service](https://www.last.fm/api/tos) and applicable service terms. Supply your own API key with the required access. The plugin uses the official read API rather than scraping profile HTML. Last.fm data is intended for non-commercial use unless separately authorized. Listening data is provided by [Last.fm](https://www.last.fm/); activity buttons link back using its correct branding. Its terms require appropriate caching and brand-guideline compliance. Indexed localized terms and a November 2026 transcription were reviewed, but the complete English terms and current official brand resources could not be retrieved. Do not assume that API access grants permission to reproduce artwork or logos. This is not a certification of compliance.
 - **Discord:** v0.4.0 uses maintainer-owned application ID `1577714413283049472` instead of the upstream MusicRichPresence application. The Discord application public verification key is not required or included. No bot token, OAuth client secret or server installation is needed by the plugin's design.
-- **Artwork:** The optional named assets are `music-large` and `music-small` in the new application's Rich Presence art assets. Upload only original or authorized images. If assets are missing, the plugin can still use API-provided album artwork or text-only presence. The new application's real asset endpoint and Rich Presence behavior have not yet been tested.
+- **Artwork:** The optional named assets are `music-large` and `music-small` in the new application's Rich Presence art assets. Upload only original or authorized images. If assets are missing, the plugin can still use API-provided album artwork or text-only presence. The maintainer reported the v0.4.0 application publishing successfully with album artwork. Named icon assets and v0.4.1 live behavior remain unverified.
 - **Sunbird/Phoenix:** Provided by their own maintainers under their own terms. The plugin's GPL license does not license the host.
 
 ### Maintainer application setup
@@ -214,18 +214,18 @@ node --check lastfm-rich-presence.js
 node tests/lastfm.test.cjs
 ```
 
-The preview test suite passes 38 local test groups using synthetic identities and credentials in a mocked Phoenix runtime. It does not authenticate to Discord or Last.fm. Passing tests do not establish live compatibility or guarantee security.
+The preview test suite passes 42 local test groups using synthetic identities and credentials in a mocked Phoenix runtime. It does not authenticate to Discord or Last.fm. Passing tests do not establish live compatibility or guarantee security.
 
 See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## License
 
-The project is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Applicable upstream copyright, SPDX and dated modification notices are retained in the source. The software license does not grant rights to third-party brands, services or artwork. It is distributed without warranty.
+The project is licensed under **GPL-3.0-or-later**; see [LICENSE](LICENSE). Applicable upstream copyright, SPDX and dated modification notices are retained in the source. Copyright (c) 2026 adriantechguy (copyrightable modifications only). No claim is made to exclusive rights in non-protectable AI-generated material. The software license does not grant rights to third-party brands, services or artwork. It is distributed without warranty.
 
 ## Credits
 
-This plugin is a modified adaptation of [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/main/src/plugins/musicRichPresence) used as its primary implementation reference under GPL-3.0-or-later. Its activity formatting, settings design, artwork handling and Rich Presence metadata were heavily informed by that project and adapted for Sunbird's Phoenix runtime.
+This plugin is a modified adaptation of [Vencord's MusicRichPresence](https://github.com/Vendicated/Vencord/tree/5ef41e5ad6b2a43dd0e29f5a7bc9e2e6cf83bde2/src/plugins/musicRichPresence) used as its primary implementation reference under GPL-3.0-or-later. Its activity formatting, settings design, artwork handling and Rich Presence metadata were heavily informed by that project and adapted for Sunbird's Phoenix runtime.
 
-The upstream source carries the copyright notice **Copyright (c) 2022 Sofia Lima**. Full credit to the original MusicRichPresence authors (Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu), Vendicated and the Vencord contributors for their work. The upstream plugin is distributed under the [GNU General Public License, version 3 or later](https://github.com/Vendicated/Vencord/blob/main/LICENSE).
+The upstream source carries the copyright notice **Copyright (c) 2022 Sofia Lima**. Full credit to the upstream-declared MusicRichPresence authors (Rini, Ven, angelcube, RuiNtD, blahajZip and archeruwu), Vendicated and the Vencord contributors for their work. The author declaration and copyright header were verified in the [pinned upstream source](https://github.com/Vendicated/Vencord/blob/5ef41e5ad6b2a43dd0e29f5a7bc9e2e6cf83bde2/src/plugins/musicRichPresence/index.tsx). Its file history includes additional contributors; the declared list is not an exhaustive Git author list. The upstream plugin is distributed under the [GNU General Public License, version 3 or later](https://github.com/Vendicated/Vencord/blob/5ef41e5ad6b2a43dd0e29f5a7bc9e2e6cf83bde2/LICENSE).
 
 Thanks also to the [Sunbird maintainers](https://github.com/sunbird-tools/sunbird) for the plugin runtime. This is an unofficial adaptation, not an official Vencord port. It is not affiliated with, endorsed by or sponsored by Discord, Sunbird, Last.fm, Vencord or Equicord. Last.fm and Discord are trademarks of their respective owners.

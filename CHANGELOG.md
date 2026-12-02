@@ -2,6 +2,16 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 0.4.1 — Review follow-up preview
+
+- Verify Last.fm's official November 26 API announcement; clarify that read access requires Pro for the key owner, unlike exempt scrobbling methods.
+- Use Last.fm capitalization and link back to Last.fm even with optional activity buttons disabled.
+- Remove ALM, LRM, RLM, BOM and bidirectional formatting controls while preserving emoji joiners.
+- Guard post-unload event callbacks and call optional listener removers; isolate cleanup errors.
+- Retain fixed maintainer application ID and independent REST identity verification for account safety.
+- Expand GPL notices, source attribution, security documentation, pinned upstream references and checksum limitations.
+- All 42 local mocked regression groups passed. Live verification of this revision is pending.
+
 ## 0.4.0 — Development preview
 
 - Replace the borrowed MusicRichPresence application ID with the maintainer's own application ID.
@@ -11,7 +21,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Extend mocked tests to cover missing assets, credential-containing errors, credential reflection, Unicode boundaries and legacy scraping settings.
 - Preserve the existing account binding, opt-in publishing, activity-sharing safeguards, buttons, backoff and API setup shortcut.
 - Include full upstream author attribution inside the JavaScript and clarify modified-client risk, data handling, service terms and supply-chain limitations.
-- All 38 local mocked regression groups passed. Actual Rich Presence and artwork with the new application still need live testing.
+- All 38 local mocked regression groups passed. The maintainer subsequently reported live Rich Presence and album artwork working with the new application; exact environment and named assets were not verified.
 
 ## 0.3.9 — Current tested version
 

@@ -1,15 +1,22 @@
 # Versioned source and integrity
 
-The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.9 remains the recommended live-tested version; v0.4.0 is an optional development preview using a different application ID.
+The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v0.3.9 remains recommended on main; v0.4.0 has a maintainer report of successful Rich Presence, and v0.4.1 is the follow-up preview.
 
 | Version | Source | Status |
 | --- | --- | --- |
-| 0.4.0 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js) | New application ID; 38 mocked tests; live test pending |
+| 0.4.1 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js) | Follow-up fixes; 42 mocked tests; live testing pending |
+| 0.4.0 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js) | New application ID; 38 mocked tests; maintainer reported working |
 | 0.3.9 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/60df2f01589f470135ffa030a430afb2a3e4d61c/lastfm-rich-presence.js) | Current version; Windows and macOS tested |
 | 0.3.8 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/8859dabf31091491ae9466e774437b55c35ce222/lastfm-rich-presence.js) | Previous version; Windows-tested |
 | 0.3.7 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/3f094c29ae72a2d1901be4db7ca8e2300f5553ff/lastfm-rich-presence.js) | Historical rollback snapshot |
 
 ## SHA-256
+
+**0.4.1 preview** (commit `4898601057bae0f09005649d7bf1b5acf5324766`)
+
+```text
+2fc94dd65e204c59a626031480446101a18c29f5463471361c75a65e75f2c990
+```
 
 **0.4.0 preview** (commit `d6773be0f008f2910d8804c08db5c8d6be96e3a9`)
 
@@ -48,19 +55,19 @@ For redistribution, include the complete [GPL license](LICENSE) and retain copyr
 
 ## Verify before installing
 
-Download the exact commit-pinned URL and compare the SHA-256 of the file with the corresponding value above. Do not install if it differs. The checksums identify the exact commit-pinned source files. License-notice revisions change the file hashes, not runtime logic. They are not digital signatures or proof of security.
+Download the exact commit-pinned URL and compare the SHA-256 of the file with the corresponding value above. Do not install if it differs. The checksums identify the exact commit-pinned source files. License-notice revisions change the file hashes, not runtime logic. They are not digital signatures or proof of security. A checksum published alongside the source in the same repository does not independently protect against repository compromise. No signed release is currently provided.
 
 **Windows PowerShell**
 
 ```powershell
-curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl.exe -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 (Get-FileHash -Algorithm SHA256 .\lastfm-rich-presence.js).Hash.ToLower()
 ```
 
 **macOS / Linux**
 
 ```sh
-curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/d6773be0f008f2910d8804c08db5c8d6be96e3a9/lastfm-rich-presence.js" -o lastfm-rich-presence.js
+curl -fL "https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/4898601057bae0f09005649d7bf1b5acf5324766/lastfm-rich-presence.js" -o lastfm-rich-presence.js
 shasum -a 256 lastfm-rich-presence.js
 ```
 
@@ -68,7 +75,7 @@ Import the verified local file using Sunbird's plugin manager. If using URL inst
 
 ## Rollback
 
-Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer v0.3.9 as the rollback from v0.4.0. Clear and uninstall the old plugin before installing another version because the application ID changed.
+Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer the pinned v0.4.0 snapshot as the first rollback from v0.4.1, or v0.3.9 if the new application causes problems. Clear and uninstall the old plugin before installing another version because the application ID changed.
 
 ## Maintainer release checklist
 
