@@ -73,7 +73,10 @@
     if(typeof v!=='string')return false;
     for(let i=0;i<3;i++){
       if(v.toLowerCase().includes(key.toLowerCase()))return true;
-      try{const decoded=decodeURIComponent(v);if(decoded===v)break;v=decoded;}catch(_){break;}
+      // Decode ASCII percent escapes independently: malformed or non-ASCII
+      // escapes elsewhere in metadata must not hide an encoded credential.
+      const decoded=v.replace(/%([0-7][0-9a-f])/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
+      if(decoded===v)break;v=decoded;
     }
     return false;
   }
@@ -85,6 +88,7 @@
     epoch++;
     privacyAt=0;
     privacyAllowed=false;
+    activity=null; track=null; checked=0;
     authDue=0;
     authState='Rechecking';
   }
@@ -227,6 +231,7 @@
         account='';
         accountAt=identityAt=privacyAt=0;
         privacyAllowed=false;
+        activity=null; track=null; checked=0;
         authState=validId(me?.id)?'Account changed; reload plugin to use another account':'Blocked: signed-in account unavailable';
         return;
       }
@@ -262,6 +267,7 @@
       privacyAt=Date.now();
       privacyAllowed=p?.show_current_game===true && ['online','idle','dnd'].includes(p?.status);
       authFailures=0;
+      if(!privacyAllowed){activity=null; track=null; checked=0;}
       if(privacyAllowed && !wasAllowed) due=0;
       authState=privacyAllowed?'Verified: activity sharing enabled':'Blocked: activity sharing off or unknown';
     } catch (_) {
@@ -270,6 +276,7 @@
         // from an HTTP response or assume a timed-out identity call succeeded.
         privacyAt=0;
         privacyAllowed=false;
+        activity=null; track=null; checked=0;
         authState='Blocked: privacy or identity check failed';
         authDue=Date.now()+Math.min(30000,AUTH.local*2**Math.min(++authFailures,3));
       }
@@ -512,7 +519,7 @@
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
-    const needsClear=sent!=='clear';const canClear=accountOK()&&lastOwner===account&&!nativeBusy&&!pending.has('native');
+    const needsClear=sent!=='clear';const canClear=accountOK()&&lastOwner===account&&!nativeBusy&&!pending.has('native')&&!pending.has('me');
     alive=false;epoch++;authEpoch++;activity=null;track=null;privacyAllowed=false;cache.clear();
     // Isolate cleanup failures so one failed remover cannot skip the rest or clearing.
     for(const remove of [removeHook,removeCommand,...eventRemovers.splice(0)]){
@@ -546,7 +553,7 @@
       activity=null; checked=0; pollState='Polling error; retrying';
     });
     runLoop(verifyAuth,()=>{
-      privacyAllowed=false; privacyAt=0; authState='Privacy check error; retrying';
+      privacyAllowed=false; privacyAt=0; activity=null; track=null; checked=0; authState='Privacy check error; retrying';
     });
     runLoop(publish,()=>{nativeState='Publishing error; retrying';});
   } else {
