@@ -14,10 +14,10 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/81e96fbaf7463c5c4343aa6971dab838c0050a76/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/fcc3831db495022beeadc6e968e9ae4ae70d3f56/lastfm-rich-presence.js
 ```
 
-[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/81e96fbaf7463c5c4343aa6971dab838c0050a76/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Stable v0.4.3](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js)
+[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/fcc3831db495022beeadc6e968e9ae4ae70d3f56/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Stable v0.4.3](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/54bb08e87304a9ffb9f97c0906e32ee75fe6ba2a/lastfm-rich-presence.js)
 
 A commit pin prevents later branch changes from altering the file; the installer does not enforce its checksum. You can also import a verified local file. Never put credentials in an install URL.
 
@@ -43,9 +43,9 @@ A commit pin prevents later branch changes from altering the file; the installer
 | Application icon | On |
 | Hide with other music / other activity | On / Off |
 | Heading / status display | Song - artist / Heading |
-| Refresh | 30 seconds |
+| Refresh | 15 seconds |
 
-Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, including legacy 16, fall back to 30). Privacy checks and clearing are independent of polling. Settings are ordered by setup, publishing, appearance and advanced controls. Custom headings support `{title}`, `{artist}` and `{album}`.
+Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, including legacy 16, fall back to 15). Privacy checks and clearing are independent of polling. Settings are ordered by setup, publishing, appearance and advanced controls. Custom headings support `{title}`, `{artist}` and `{album}`.
 
 **Custom Discord application:** Enter your public Application ID from the [Developer Portal](https://discord.com/developers/applications), or leave it blank for the maintainer-owned default. Clear old presence, reload and resume. No token or client secret required. Optional authorized assets: `music-large` and `music-small`. [Details](SECURITY.md#maintainer-application-assets).
 
