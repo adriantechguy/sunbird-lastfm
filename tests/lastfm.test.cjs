@@ -125,5 +125,14 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('void-returning event registrations remain harmless after unload',async()=>{
   let r=runtime();await r.tick(25);r.unload();await r.tick(60);let before=r.report(),n=r.count(),calls=r.calls.length;r.event('ready');r.event('settings');r.event('user',{id:OTHER});await r.tick(60);assert.equal(r.report(),before);assert.equal(r.count(),n);assert.equal(r.calls.length,calls);
  });
+ await test('GitHub shortcut opens only the public repository on demand without credentials',async()=>{
+  let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('viewGitHub');assert.deepEqual(r.opened,['https://github.com/adriantechguy/sunbird-lastfm']);assert.equal(r.calls.length,0);assert.equal(r.copied.length,0);r.unload();r.press('viewGitHub');assert.equal(r.opened.length,1);
+ });
+ await test('GitHub shortcut copies the fixed URL when browser opening fails or is unavailable',async()=>{
+  for(const opts of [{noOpen:true},{openFails:true}]){let r=runtime({...opts,settings:{publish:false}});r.press('viewGitHub');assert.deepEqual(r.copied,['https://github.com/adriantechguy/sunbird-lastfm']);assert.equal(r.opened.length,0);assert.equal(r.calls.length,0);r.unload();}
+ });
+ await test('GitHub shortcut offers a manual URL without browser or clipboard support',async()=>{
+  let r=runtime({platform:'ios',noOpen:true,noCopy:true});r.press('viewGitHub');assert.ok(r.toasts.some(x=>x.includes('https://github.com/adriantechguy/sunbird-lastfm')));await r.tick(10);assert.equal(r.calls.length,0);r.unload();
+ });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});

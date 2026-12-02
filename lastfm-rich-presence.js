@@ -1,5 +1,5 @@
 // @description Last.fm Rich Presence with native automatic publishing. GPL-3.0-or-later; no warranty.
-// @version 0.4.1
+// @version 0.4.2
 // @author Community
 // @enabled false
 // @permissions http discord hooks
@@ -102,14 +102,15 @@
   const tx=(title,value)=>({type:'text',title,default:value,onChange:reset});
   const secret=(title,description)=>({type:'secret',title,description,default:'',onChange:()=>{track=null;cache.clear();reset();}});
   const button=(title,onPress)=>({type:'button',title,onPress});
-  // Open only the official Last.fm page, on an explicit user action.
-  function createApiKey(){
-    const url='https://www.last.fm/api/account/create';
+  // Both destinations are fixed and opened only after an explicit user action.
+  function openExternal(url,label){
     if(!alive)return;
     try{if(typeof phoenix.ui.openUrl==='function'){phoenix.ui.openUrl(url);return;}}catch(_){}
-    try{if(typeof phoenix.ui.copy==='function'){phoenix.ui.copy(url);phoenix.ui.toast('Last.fm API creation URL copied. Open it in your browser.');return;}}catch(_){}
+    try{if(typeof phoenix.ui.copy==='function'){phoenix.ui.copy(url);phoenix.ui.toast(label+' URL copied. Open it in your browser.');return;}}catch(_){}
     try{phoenix.ui.toast('Open '+url+' in your browser.');}catch(_){}
   }
+  function createApiKey(){openExternal('https://www.last.fm/api/account/create','Last.fm API creation');}
+  function viewGitHub(){openExternal('https://github.com/adriantechguy/sunbird-lastfm','GitHub repository');}
   const sel=(title,value,options)=>({type:'select',title,default:value,options:options.map(([value,label])=>({value,label})),onChange:reset});
   // Keep existing preference keys so in-place upgrades retain choices.
   const s=phoenix.settings.define({
@@ -133,7 +134,8 @@
     stop:button('Pause and clear presence',stop),
     resume:button('Resume publishing',resume),
     refresh:button('Refresh / clear artwork cache',()=>{cache.clear();reset();authDue=0;}),
-    diagnostics:button('Diagnostics',()=>{void report().catch(()=>phoenix.log.warn('Last.fm diagnostics unavailable'));})
+    diagnostics:button('Diagnostics',()=>{void report().catch(()=>phoenix.log.warn('Last.fm diagnostics unavailable'));}),
+    viewGitHub:{type:'button',title:'View on GitHub',description:'Open the source repository, documentation and version history.',onPress:viewGitHub}
   });
   const interval=()=>({16:16000,30:30000,60:60000})[s.interval]||16000;
   const cfg=()=>({user:String(s.username||'').trim(),key:String(s.apiKey||'').trim()});
@@ -459,7 +461,7 @@
     }
   }
   async function report(){
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'License: GPL-3.0-or-later; no warranty','Version: 0.4.1'].join('\n')});
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&keyOf(ready())===sent),'License: GPL-3.0-or-later; no warranty','Version: 0.4.2'].join('\n')});
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
