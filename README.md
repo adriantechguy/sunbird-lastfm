@@ -70,7 +70,7 @@ node --check lastfm-rich-presence.js
 node tests/lastfm.test.cjs
 ```
 
-Node.js 22+; no npm dependencies. CI is configured for Windows, macOS and Linux (Node 22/24). [Manual checklist](TESTING.md) · [Vencord comparison and simulation](BENCHMARKS.md)
+Node.js 22+; no npm dependencies. CI is configured for Windows, macOS and Linux (Node 22/24).
 
 ## License & credits
 
