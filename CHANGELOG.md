@@ -2,7 +2,7 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 1.2.0 — Preview (2026-12-02)
+## 1.2.0 — Stable (2026-12-02)
 
 - Add opt-in generic listening mode, sample-only local preview, connection status and temporary pause (15/30/60 minutes); reload remains paused when the local flag is saved.
 - Guide credential removal without claiming to modify read-only Sunbird secret settings.
@@ -11,7 +11,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Minimize retained listening/credential references and add aggregate privacy-safe performance diagnostics.
 - Add adversarial tests and an offline credential-pattern screen for current and archived plugin files. No new runtime permissions or dependencies.
 - Refine approximate elapsed timing using short consecutive successful polls; retain timing through album/artwork corrections, reset after interruptions, reject future/invalid local timestamps, and keep generic mode timer-free. Add eight timer regression groups without additional API requests.
-- 118 mocked regression groups passed in adapted V8. Timer revision passed native CI (run 47018234269); live v1.2.0 validation remains outstanding.
+- 118 regression groups passed on all six native CI environments (run 47018234269). The maintainer completed all ten live checks on macOS and Windows, including scrobbling and timer behavior. Promoted the exact tested source without runtime changes; archived v1.0.1, v1.1.0 and pre-timer v1.2.0.
 
 ## 1.1.0 — Preview (2026-12-02)
 
