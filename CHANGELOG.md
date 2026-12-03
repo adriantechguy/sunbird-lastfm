@@ -2,7 +2,7 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
-## 1.2.1 — Maintenance preview (2026-12-02)
+## 1.2.1 — Stable maintenance release (2026-12-02)
 
 - Purge listening state immediately on settings changes and suppress stale track information in local diagnostics and commands, including silent edits.
 - Block new Last.fm reads on unknown or malformed outgoing gateway frames until a supported visible frame or renewed session and authorization.
@@ -12,7 +12,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Keep a temporary pause manual after a detected clock discontinuity; cap and validate retry delays and preserve existing rate deadlines.
 - Consolidate reset logic, isolate artwork guard scope and clarify subsystem boundaries; retain the single-file format and unchanged timer algorithm.
 - Reject stale cache writes after listening-state purges, including API outages; hide artwork classifications and status labels in generic privacy mode (including immediate local diagnostic export after silent edits).
-- Extend offline credential-pattern screening, add synthetic detector self-tests and eleven regression groups including deterministic malformed-input sequences. 129 regression groups passed in native CI (run 47021803285); live desktop validation remains outstanding.
+- Extend offline credential-pattern screening, add synthetic detector self-tests and eleven regression groups including deterministic malformed-input sequences. 129 regression groups passed in native CI (run 47021803285); the maintainer confirmed all 14 live desktop validation checks. Promoted the exact tested source without runtime changes. Archived v1.2.0 and the superseded pinned v1.2.1 pre-cache-fix preview.
 
 ## 1.2.0 — Stable (2026-12-02)
 
