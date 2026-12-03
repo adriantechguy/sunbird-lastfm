@@ -1,6 +1,6 @@
 # Historical source archive
 
-**Historical reference only. Do not install these obsolete or experimental builds.** Current stable is [v1.2.1](../README.md). Earlier code may have privacy, artwork, compatibility and service-terms limitations. See [SECURITY.md](../SECURITY.md) and [PRIVACY.md](../PRIVACY.md).
+**Historical reference only. Do not install these obsolete or experimental builds.** Current stable is [v1.2.2](../README.md). Earlier code may have privacy, artwork, compatibility and service-terms limitations. See [SECURITY.md](../SECURITY.md) and [PRIVACY.md](../PRIVACY.md).
 
 This archive contains recovered and documented former versions, plus identifiable historical development variants. Intermediate commits remain in Git history. The `0.4.4-pre-logo` and `0.4.4-experimental-timer` names are archive labels only; both retain internal version 0.4.4. The timer experiment was not shipped in v1.0.0 or v1.0.1. Notice-only duplicates of the same runtime implementation are represented by their corrected, licensed snapshots; the original checksums remain in [RELEASES.md](../RELEASES.md).
 
@@ -35,8 +35,9 @@ Pre-repository sources are recovered archival copies with licensing and historic
 | 1.2.0-pre-timer | [JavaScript](v1.2.0-pre-timer/lastfm-rich-presence.js) | `6cf1fc91b2c337ff327060e549f5083b072730e14cf4721f98fe877c1dc83fbc` |
 | 1.2.0 | [JavaScript](v1.2.0/lastfm-rich-presence.js) | `ae65911366dceda7f2d6316a7213a5c2c102b3b4e876778888c17faf389cf6ce` |
 | 1.2.1-pre-cache-fix | [JavaScript](v1.2.1-pre-cache-fix/lastfm-rich-presence.js) | `675df6995caf863b7453216a6a0196cd675c76d6c5606d365d7174f6f5f4fb69` |
+| 1.2.1 | [JavaScript](v1.2.1/lastfm-rich-presence.js) | `853a75fe8b03da4fa22a9fb910cd1cc3a3511cfd44bfedc107f6382b4c37da98` |
 
-The latest five archival copies are byte-identical to their original public Git blobs. The pre-timer and pre-cache-fix names are archive labels, not separate internal versions.
+The latest six archival copies are byte-identical to their original public Git blobs. The pre-timer and pre-cache-fix names are archive labels, not separate internal versions.
 
 Earlier later-generation archived files are pinned together at commit `6741a7cdace50027f00135b496caa3174f437d97`. The original Git source pins and historical checksums are in [RELEASES.md](../RELEASES.md). No separately generated v0.3.0 or other missing version was verified. Numbering gaps are not reconstructed artificially.
 
