@@ -148,7 +148,7 @@
   function viewGitHub(){openExternal('https://github.com/adriantechguy/sunbird-lastfm','GitHub repository');}
   function viewPrivacy(){openExternal('https://github.com/adriantechguy/sunbird-lastfm/blob/5f6b829144eff42ef208891767a40844f6296292/PRIVACY.md','Privacy policy');}
   const sel=(title,value,options,description)=>({type:'select',title,default:value,description,options:options.map(([value,label])=>({value,label})),onChange:reset});
-  // Keep existing preference keys so in-place upgrades retain choices.
+  // SETTINGS AND USER CONTROLS — retain preference keys across upgrades.
   const s=phoenix.settings.define({
     // Account setup
     username:secret('Last.fm username','The account whose listening activity you want to display.'),
@@ -276,7 +276,7 @@
     return r;
   }
   async function requestJSON(lane,request){return jsonBody(await checkedResponse(await request(),lane),lane);}
-  // Keep account ownership separate from the permission to inject an activity.
+  // AUTHORIZATION — keep account ownership separate from permission to inject.
   // A fresh local owner check can permit clearing after a privacy error, but
   // a mismatched or unavailable owner must never authorize a native command.
   async function verifyAuth() {
@@ -464,6 +464,7 @@
     imageState=describeImages(r.image);
     return {name,artist,album,images:imageCandidates(r.image),start:Date.now(),trackPath:canonicalTrackPath(r.url)||'/music/'+part(artist)+'/_/'+part(name)};
   }
+  // ARTWORK — resolve only validated URLs/assets, under current authorization.
   async function proxy(url,current){
     if(!cover(url))return;
     const existing=readCache('proxy:'+url);
@@ -558,6 +559,7 @@
   // Last.fm does not supply reliable live position. Album, URL and artwork
   // corrections alone should not restart the timer for the same artist/title.
   const sameRecording=(a,b)=>Boolean(a&&b&&a.name===b.name&&a.artist===b.artist&&a.start===b.start);
+  // PLAYBACK — estimate transitions without additional requests.
   function estimateTiming(t,sample){
     const gap=sample-lastSuccessAt;
     const consecutive=lastSuccessAt>0&&gap>=0&&gap<=interval()+10000;
@@ -659,7 +661,7 @@
       sent=activityKey;lastOwner=account;injected++;hookState='Last.fm injected';return {...p,activities:[...other,a]};
     });hookState='Registered';}catch(_){hookState='Registration failed';}
   }
-  // The identity lane is shared with verifyAuth so stalled reads do not spawn
+  // PUBLICATION — the identity lane is shared with verifyAuth so stalled reads do not spawn
   // more native work. Retry both publication and clearing at a bounded pace.
   async function publish() {
     if(!alive || nativeBusy || !desktop || typeof removeHook!=='function'
@@ -688,7 +690,7 @@
       return;
     }
     nativeBusy=true;
-    const expected=bound(), e=authEpoch;
+    const expected=bound(), e=authEpoch, generation=epoch;
     const before=frames, prev=injected;
     let ownerConfirmed=false;
     try {
@@ -711,20 +713,20 @@
       });
       if(result===false || result?.ok===false || result?.error) throw Error('Rejected');
       await phoenix.sleep(2000);
-      if(!alive||e!==authEpoch)return;
+      if(!alive||e!==authEpoch||generation!==epoch)return;
       lastNativeSucceeded=wanted!=='clear'&&frames>before&&injected>prev&&sent===wanted;
       nativeState=frames===before?'No outgoing frame':wanted==='clear'&&sent==='clear'
         ?'Clear frame observed':injected>prev&&sent===wanted?'Injection observed'
         :'Frame observed but desired activity not injected';
     } catch (_) {
       if(!alive||e!==authEpoch)return;
-      if(!ownerConfirmed&&expected===bound())blockOwner();
-      nativeState='Native command or owner check failed';
+      if(!ownerConfirmed&&expected===bound()){blockOwner();nativeState='Native command or owner check failed';}
+      else if(generation===epoch)nativeState='Native command or owner check failed';
     } finally {
       nativeBusy=false;
     }
   }
-  // Construct an allowlisted report; never sanitize a dump of settings or
+  // LOCAL DIAGNOSTICS — construct an allowlisted report; never sanitize a dump of settings or
   // serialize track data, account IDs, URLs, errors, or listening history.
   async function showConnectionStatus(){
     if(!alive)return;
