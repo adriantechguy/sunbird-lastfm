@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: December 2, 2026 (includes proposed v1.1.0 behavior)
+Last updated: December 2, 2026 (includes v1.1.0 and proposed v1.2.0 behavior)
 
 Last.fm Rich Presence for Sunbird is an unofficial, open-source plugin that runs locally in a modified Discord client. It has no maintainer-operated backend, analytics or telemetry. The maintainer does not receive your credentials or listening activity through the plugin.
 
@@ -33,3 +33,11 @@ To stop sharing, choose **Pause and clear presence**, verify the activity disapp
 For privacy or deletion assistance, use the [repository's issue tracker](https://github.com/adriantechguy/sunbird-lastfm/issues) for non-sensitive questions, or request a private contact method. Report vulnerabilities through [Security Advisories](https://github.com/adriantechguy/sunbird-lastfm/security/advisories) if private reporting is available. Never include keys, tokens, private account identifiers or unredacted logs. If using v1.1.0, prefer **Copy safe diagnostics** and review its contents before posting. We will review reports on a best-effort basis; the maintainer cannot delete records held by Last.fm or Discord.
 
 This policy does not grant permission to use either service or third-party artwork. See [SECURITY.md](SECURITY.md) for limitations, including modified-client and service terms.
+
+## v1.2.0 preview additions
+
+Generic listening privacy mode is opt-in: Last.fm still receives your username and API key and returns recent-track data, but the plugin retains only a generic playing indicator after processing the response. Discord receives a generic activity and Last.fm homepage attribution, with no track, artist, album, profile link, custom heading, cover, logo asset, or timer. Discord can still display the application identity and observers can infer listening status and timing. This does not make activity sharing anonymous.
+
+Temporary pause clears activity and caches and stops Last.fm polling. Its deadline is held in memory; the existing local paused flag is persisted by Sunbird on a best-effort basis. Reloading leaves the plugin paused rather than automatically resuming a new session, when the host successfully saved the flag. Automatic resume during the same session requires fresh account and privacy verification. Remove credentials (guided) pauses, clears transient state and provides removal instructions; Sunbird's documented secret settings are read-only to the plugin, so users must erase and save both fields manually. This is not a secure memory wipe or deletion of host backups, logs, or service-side data.
+
+Sample preview and connection status are local sheets; sample preview uses fictional track data and does not fetch images or publish, though a configured custom heading may contain personal text. Safe diagnostics additionally include aggregate request, cache and scheduler counts, pause and conflict categories. Those counts can reveal usage patterns; review them before sharing. No automatic collection or upload occurs. Expired artwork cache references are periodically removed, and the cache is bounded and least-recently-used. Publication-owner mismatch immediately invalidates cached authorization. Manual logo IDs require membership in the selected application's returned asset list; this is not proof of artwork rights or ownership.
