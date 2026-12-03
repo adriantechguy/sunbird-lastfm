@@ -14,10 +14,10 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 **Preview:** pause and clear the stable plugin, then uninstall it before installing this candidate. Do not run both versions together. Preview source:
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/71f945a674cef8da692169c6fa056217a57014ec/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/2700afebbb869157fa9e8a83421f57b7b17777f8/lastfm-rich-presence.js
 ```
 
-SHA-256: `6cf1fc91b2c337ff327060e549f5083b072730e14cf4721f98fe877c1dc83fbc`. The installation instructions below retain the stable v1.0.1 link for rollback.
+SHA-256: `ae65911366dceda7f2d6316a7213a5c2c102b3b4e876778888c17faf389cf6ce`. The installation instructions below retain the stable v1.0.1 link for rollback.
 
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
@@ -83,7 +83,7 @@ Album covers are included by default and their validated URLs may be sent to Dis
 
 ## Development
 
-v1.1.0 passed 96 regression groups on all six Windows/macOS/Ubuntu Node 22/24 CI jobs ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47015280105)); the maintainer reported that the preview works. v1.2.0 adds optional generic listening privacy mode, temporary pause, sample preview, connection status, guided credential removal, conflict throttling, stricter owner and logo validation, LRU and expiry cleanup, and a source credential screen. **110 mocked regression groups passed in the adapted V8 harness**; native v1.2.0 CI and live desktop testing should be checked for the final commit. The approximate elapsed timer remains unchanged. See [benchmarking](BENCHMARKING.md).
+v1.1.0 passed 96 regression groups on all six Windows/macOS/Ubuntu Node 22/24 CI jobs ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47015280105)); the maintainer reported that the preview works. v1.2.0 adds optional generic listening privacy mode, temporary pause, sample preview, connection status, guided credential removal, conflict throttling, stricter owner and logo validation, LRU and expiry cleanup, and a source credential screen. **118 mocked regression groups passed in the adapted V8 harness**; the timer revision passed native CI ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47018234269)); live desktop validation is outstanding. The elapsed timer estimates short observed transitions (up to 30 seconds between successful polls), preserves timing through album metadata corrections, and resets after authorization loss or long interruptions. It cannot detect exact playback position, pauses, seeks or uninterrupted repeats. No extra API requests. See [benchmarking](BENCHMARKING.md).
 
 v1.0.1 is a version-only patch of v1.0.0, which promotes the desktop-tested v0.4.4 implementation. The experimental playback timer is excluded. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **83 mocked regression groups passed in an adapted V8 harness**; native Node.js and CI remain unverified. The version-bumped artifact has not been separately live-tested.
 
