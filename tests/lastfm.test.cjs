@@ -16,7 +16,7 @@ function runtime(opts={}){
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
  fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(resolve=>{resolveApi=resolve;});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:state.images??[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(/^https:\/\/discord\.com\/api\/v10\/oauth2\/applications\/[0-9]{17,20}\/assets$/.test(url))return response(state.namedBody??[{name:'music-large',id:ID},{name:'music-small',id:OTHER}],state.namedStatus||200);throw Error('Unexpected URL');},
- discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings'){if(state.meHangAfterSettings)state.meHang=true;return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);}throw Error('Unexpected GET');},
+ discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:typeof state.onMe==='function'?state.onMe(meCount,time):state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings'){if(state.meHangAfterSettings)state.meHang=true;return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);}throw Error('Unexpected GET');},
  post:async(url,body)=>{calls.push({url,body});if(state.proxyHang)return new Promise(resolve=>{resolveProxy=()=>resolve(response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]));});if(state.proxyStatus)return response({retry_after:120},state.proxyStatus);if(state.rejectArt===body.urls[0])return response([]);return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
  command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;nativeTimes.push(time);if(state.noFrame)return null;if(state.nativeHang)return new Promise(()=>{});return emit();}}
  };
@@ -285,8 +285,8 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('one available logo is reused as small icon when album cover resolves',async()=>{
   let r=runtime({namedBody:[{name:'lastfm-large',id:ID}]});await r.tick(45);assert.ok(track(r).assets.large_image.startsWith('mp:'));assert.equal(track(r).assets.small_image,ID);r.unload();
  });
- await test('manual numeric logo asset avoids failed discovery and invalid values fall back safely',async()=>{
-  let r=runtime({art:'',namedStatus:403,settings:{logoAssetId:OTHER}});await r.tick(45);assert.equal(track(r).assets.large_image,OTHER);assert.ok(!r.calls.some(x=>typeof x==='string'&&x.includes('/assets')));r.set('logoAssetId','https://evil.example/');await r.tick(45);assert.equal(track(r).assets,undefined);r.unload();
+ await test('manual logo asset must belong to the selected application; unavailable verification fails safely',async()=>{
+  let r=runtime({art:'',namedStatus:403,settings:{logoAssetId:OTHER}});await r.tick(45);assert.equal(track(r).assets,undefined);assert.ok(r.calls.some(x=>typeof x==='string'&&x.includes('/assets')));r.state.namedStatus=200;r.press('refresh');await r.tick(45);assert.equal(track(r).assets.large_image,OTHER);r.set('logoAssetId','345678901234567890');await r.tick(45);assert.equal(track(r).assets.large_image,ID);r.set('logoAssetId','https://evil.example/');await r.tick(45);assert.equal(track(r).assets.large_image,ID);r.unload();
  });
  await test('privacy policy opens only on explicit action and never shares credentials',async()=>{
   let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('privacyPolicy');assert.equal(r.opened[0],'https://github.com/adriantechguy/sunbird-lastfm/blob/9ca01c11df83d1f9c513c8d235fde9d0192fa8fc/PRIVACY.md');assert.equal(r.calls.length,0);r.unload();
@@ -329,7 +329,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('safe diagnostic export excludes credentials, identifiers, URLs and listening metadata',async()=>{
    for(const opts of [{song:'PRIVATE_TRACK_MARKER'},{song:'PRIVATE_TRACK_MARKER',noCopy:true}]){let r=runtime(opts);await r.tick(25);let calls=r.calls.length;r.press('copyDiagnostics');await r.tick(0);let report=opts.noCopy?r.report():r.copied.at(-1);
    if(opts.noCopy){r.press('copyDiagnostics');await r.tick(0);report=r.lastSheet();}
-   assert.match(report,/Last.fm Rich Presence 1\.1\.0/);assert.match(report,/Privacy:/);for(const privateValue of [key,'test_user','PRIVATE_TRACK_MARKER','Artist',ID,APP,OTHER,'https://','http://'])assert.ok(!report.includes(privateValue));assert.equal(r.calls.length,calls);r.unload();}
+   assert.match(report,/Last.fm Rich Presence 1\.2\.0/);assert.match(report,/Privacy:/);for(const privateValue of [key,'test_user','PRIVATE_TRACK_MARKER','Artist',ID,APP,OTHER,'https://','http://'])assert.ok(!report.includes(privateValue));assert.equal(r.calls.length,calls);r.unload();}
  });
  await test('observed invisible status blocks polling even when REST privacy is stale',async()=>{
    let r=runtime({settingsResponse:{show_current_game:true,status:'online'}});await r.tick(25);r.state.status='invisible';r.emit();let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(90);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);assert.equal(track(r),undefined);r.state.status='online';r.emit();await r.tick(45);assert.ok(track(r));r.unload();
@@ -345,6 +345,39 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('late old cover is discarded when the current track changes',async()=>{
    let r=runtime({proxyHang:true});await r.tick(25);assert.ok(track(r));r.state.song='New cover';r.state.art=img.replace('c'.repeat(32),'d'.repeat(32));await r.tick(25);r.releaseProxy();await r.tick(90);r.emit();assert.equal(track(r).details,'New cover');assert.ok(track(r).assets.large_image.includes('d'.repeat(32)));assert.ok(!track(r).assets.large_image.includes('c'.repeat(32)));r.unload();
+ });
+ await test('generic privacy mode never sends track artist album links timer or artwork despite conflicting appearance settings',async()=>{
+   let r=runtime({song:'PRIVATE_TRACK_MARKER',settings:{privacyMode:true,shareProfile:true,shareArtwork:true,showLogo:true,elapsed:true,format:'custom',customName:'PRIVATE_CUSTOM_MARKER',display:'track'}});await r.tick(40);
+   const a=track(r);assert.equal(a.details,'Listening to music');assert.equal(a.name,'Music');assert.equal(a.state,undefined);assert.equal(a.assets,undefined);assert.equal(a.timestamps,undefined);assert.equal(a.details_url,undefined);assert.deepEqual(a.metadata.button_urls,['https://www.last.fm/']);
+   for(const v of ['PRIVATE_TRACK_MARKER','PRIVATE_CUSTOM_MARKER','Artist','Album','test_user'])assert.ok(!JSON.stringify(r.frames).includes(v));
+   assert.ok(!r.calls.some(x=>typeof x==='object'||typeof x==='string'&&x.includes('/assets')));assert.ok(!r.report().includes('PRIVATE_TRACK_MARKER'));r.state.song=null;await r.tick(40);assert.equal(track(r),undefined);r.unload();
+ });
+ await test('silent generic privacy switch invalidates pending artwork and old track immediately',async()=>{
+   let r=runtime({proxyHang:true});await r.tick(20);r.settings.privacyMode=true;r.releaseProxy();r.emit();assert.equal(track(r),undefined);await r.tick(45);r.emit();assert.equal(track(r).details,'Listening to music');assert.equal(track(r).assets,undefined);r.unload();
+ });
+ await test('temporary pause stops polling and resumes after 15 minutes only with fresh authorization',async()=>{
+   let r=runtime();await r.tick(25);r.press('temporaryPause');await r.tick(40);assert.equal(track(r),undefined);let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(820);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);r.state.privacy=false;await r.tick(80);r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Blocked/);r.state.privacy=true;r.event('settings');await r.tick(50);assert.ok(track(r));r.unload();
+ });
+ await test('manual stop cancels temporary resume',async()=>{
+   let r=runtime();await r.tick(25);r.press('temporaryPause');await r.tick(30);r.press('stop');await r.tick(950);r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Paused: true/);r.unload();
+ });
+ await test('sample preview and connection status need no credentials or network',async()=>{
+   let r=runtime({settings:{publish:false,username:'',apiKey:''}});await r.tick(10);r.press('preview');await r.tick(0);assert.match(r.lastSheet(),/Sample only/);assert.match(r.lastSheet(),/Sample track/);r.press('connectionStatus');await r.tick(0);assert.match(r.lastSheet(),/Credentials configured: false/);assert.equal(r.calls.length,0);assert.equal(r.count(),0);r.unload();
+ });
+ await test('guided credential removal pauses and clears without claiming to erase host settings',async()=>{
+   let r=runtime();await r.tick(25);r.press('forgetCredentials');await r.tick(0);assert.match(r.lastSheet(),/does not erase Sunbird settings/);assert.ok(!r.lastSheet().includes(key));await r.tick(40);r.emit();assert.equal(track(r),undefined);assert.equal(r.settings.apiKey,key);assert.match(r.report(),/Paused: true/);r.unload();
+ });
+ await test('observed conflict limits native probes while preserving unrelated activities',async()=>{
+   let r=runtime({settings:{hideWithMusic:true}});await r.tick(25);r.state.other=[{name:'Spotify',type:2,application_id:OTHER}];r.emit();const n=r.count();await r.tick(180);assert.ok(r.count()-n<=3);assert.equal(track(r),undefined);assert.equal(r.last().activities[0].name,'Spotify');r.state.other=[];r.emit();assert.ok(track(r));r.unload();
+ });
+ await test('asset cache remains bounded and periodically discards expired entries',async()=>{
+   let r=runtime();await r.tick(25);r.state.song='Two';r.state.art=img.replace('c'.repeat(32),'d'.repeat(32));await r.tick(30);assert.match(r.report(),/Cache entries: [23]/);await r.tick(3700);assert.ok(Number(r.report().match(/Expired entries purged: (\d+)/)[1])>=1);assert.ok(Number(r.report().match(/Cache entries: (\d+)/)[1])<=100);r.unload();
+ });
+ await test('owner mismatch suppresses natural frames and requires fresh identity before recovery',async()=>{
+   let r=runtime();await r.tick(25);r.state.id=OTHER;r.state.restId=OTHER;r.state.song='New private track';await r.tick(15);r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Account changed|Blocked/);r.state.id=ID;r.state.restId=ID;r.event('ready');await r.tick(60);assert.ok(track(r));r.unload();
+ });
+ await test('strict snowflake validation rejects out-of-range manual and named assets',async()=>{
+   let r=runtime({art:'',namedBody:[{name:'music-large',id:'99999999999999999999'},{name:'music-small',id:'00000000000000000000'}],settings:{logoAssetId:'99999999999999999999'}});await r.tick(45);assert.equal(track(r).assets,undefined);r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
