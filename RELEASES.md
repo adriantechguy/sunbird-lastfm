@@ -1,10 +1,11 @@
 # Versioned source and integrity
 
-The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v1.2.1 is the stable version, byte-identical to the maintainer-tested final maintenance candidate. All six native CI environments passed 129 regression groups; the maintainer confirmed all 14 live desktop validation checks. Older snapshots remain available for rollback. [Browse all former builds](archive/README.md), including the recovered v0.2.1 and separately labeled development variants.
+The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v1.2.2 is the stable maintenance patch, promoted at the maintainer's request after regression testing. 134 regression groups passed in all six native CI environments ([run 47026862739](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47026862739)). Separate live desktop validation of this patch has not been reported; v1.2.1 previously passed all 14 live checks. Older snapshots remain available for rollback. [Browse all former builds](archive/README.md), including the recovered v0.2.1 and separately labeled development variants.
 
 | Version | Source | Status |
 | --- | --- | --- |
-| 1.2.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c43822b7e2367d6836660a451020af8af9d4ba79/lastfm-rich-presence.js) | Current stable; 129 regression groups; six native CI jobs passed; 14 live validation checks completed |
+| 1.2.2 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/9f912fe8c4fc3a6320d744eb3583e5672741cff9/lastfm-rich-presence.js) | Current stable; 134 regression groups; six native CI jobs passed; new live validation not yet reported |
+| 1.2.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c43822b7e2367d6836660a451020af8af9d4ba79/lastfm-rich-presence.js) | Previous stable; 129 regression groups; six native CI jobs passed; 14 live validation checks completed |
 | 1.2.0 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/2700afebbb869157fa9e8a83421f57b7b17777f8/lastfm-rich-presence.js) | Previous stable; 118 regression groups; six native CI jobs passed; maintainer live validation completed |
 | 1.1.0 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/a67cec59b1cb58ff74944698b84efc4474bcedfe/lastfm-rich-presence.js) | 96 regression groups; all six native CI jobs passed; maintainer reported working |
 | 1.0.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c3a140f0a9034c083e3a6fc36ec6d31c9438727f/lastfm-rich-presence.js) | Previous stable; version-only patch; 83 mocked regression groups passed |
@@ -64,7 +65,13 @@ The pre-cache-fix candidate (internal version 1.2.1) is retained for historical 
 
 ## SHA-256
 
-**1.2.1 (stable)** (commit `c43822b7e2367d6836660a451020af8af9d4ba79`)
+**1.2.2 (stable)** (commit `9f912fe8c4fc3a6320d744eb3583e5672741cff9`)
+
+```text
+b7a03e5cd26d414b9ef2c5487d0853f8f0e68dd37598cb773bf5e1c69a2d606b
+```
+
+**1.2.1 (previous stable)** (commit `c43822b7e2367d6836660a451020af8af9d4ba79`)
 
 ```text
 853a75fe8b03da4fa22a9fb910cd1cc3a3511cfd44bfedc107f6382b4c37da98
@@ -184,7 +191,7 @@ Import the verified local file using Sunbird's plugin manager. If using URL inst
 
 ## Rollback
 
-Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer v1.0.0 or 0.4.4-hardened as a rollback from v1.0.1, or v0.4.3 as a rollback from v1.0.0, or the pinned v0.4.2, v0.4.1 or v0.4.0 snapshot as a rollback from v0.4.3, or v0.3.9 if the new application causes problems. Clear and uninstall the old plugin before installing another version because the application ID changed.
+Pause and clear the current plugin, verify its activity is gone, then uninstall it and install the desired pinned snapshot. For rollback from v1.2.2, prefer the previous stable v1.2.1. v0.3.7 has older limitations, including unnecessary Last.fm polling on mobile; prefer v1.0.0 or 0.4.4-hardened as a rollback from v1.0.1, or v0.4.3 as a rollback from v1.0.0, or the pinned v0.4.2, v0.4.1 or v0.4.0 snapshot as a rollback from v0.4.3, or v0.3.9 if the new application causes problems. Clear and uninstall the old plugin before installing another version because the application ID changed.
 
 ## Maintainer release checklist
 
