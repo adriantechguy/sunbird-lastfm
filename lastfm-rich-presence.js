@@ -35,6 +35,7 @@
   const DEFAULT_INTERVAL='15';
   const ACTIVITY_RECHECK_MS=60000;
   const cache=new Map();
+  let cacheGeneration=0;
   let alive=true, epoch=0, due=0, failures=0;
   let track=null, activity=null, checked=0, sent='clear', activePreferences=null;
   let activityKey='clear', builtAt=0, builds=0;
@@ -92,7 +93,7 @@
   const text=v=>clean(typeof v==='string'?v:v?.['#text']);
   const enc=v=>encodeURIComponent(Array.from(String(v),c=>c.length===1&&/[\uD800-\uDFFF]/.test(c)?'\uFFFD':c).join('')).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16));
   const part=v=>enc(v).replace(/^\.{1,2}$/,'_');
-  function forgetListening(){activePreferences=null;track=null;activity=null;activityKey='clear';checked=0;lastSuccessAt=0;timerMode='Waiting for track';idleSince=0;builtAt=0;artWanted=null;publishAfter=0;cache.clear();pollState='Waiting for fresh listening data';artState=imageState=proxyState='Not checked';logoState='Not checked';}
+  function forgetListening(){activePreferences=null;track=null;activity=null;activityKey='clear';checked=0;lastSuccessAt=0;timerMode='Waiting for track';idleSince=0;builtAt=0;artWanted=null;publishAfter=0;cacheGeneration++;cache.clear();pollState='Waiting for fresh listening data';artState=imageState=proxyState='Not checked';logoState='Not checked';}
   // Authorization and local listening retention are separate from native clearing.
   const visibleStatus=v=>['online','idle','dnd'].includes(v);
   const genericMode=()=>s.privacyMode!==false; // malformed opt-out fails private
@@ -420,10 +421,12 @@
   }
   function readCache(k){const old=cache.get(k);if(!old)return null;if(old.until<=Date.now()){cache.delete(k);cachePurged++;return null;}cache.delete(k);cache.set(k,old);return old;}
   function sweepCache(){if(Date.now()<nextSweep)return;nextSweep=Date.now()+60000;for(const [k,v] of cache){if(v.until<=Date.now()){cache.delete(k);cachePurged++;}}}
-  async function cached(k,fn,ttl=value=>value?3600000:60000){
+  async function cached(k,fn,ttl=value=>value?3600000:60000,current=()=>true){
+    if(!current())return;
     const old=readCache(k);if(old){cacheHits++;return old.value;}cacheMisses++;
-    const e=epoch;let value;try{value=await fn();}catch(_){}
-    if(alive&&e===epoch){if(!cache.has(k)&&cache.size>=100)cache.delete(cache.keys().next().value);cache.set(k,{value,until:Date.now()+ttl(value)});}
+    const e=epoch,g=cacheGeneration;let value;try{value=await fn();}catch(_){}
+    // A purge can happen independently of an authorization epoch, e.g. on an API failure.
+    if(alive&&e===epoch&&g===cacheGeneration&&current()){if(!cache.has(k)&&cache.size>=100)cache.delete(cache.keys().next().value);cache.set(k,{value,until:Date.now()+ttl(value)});}
     return value;
   }
   async function api(c,current){
@@ -461,8 +464,9 @@
     const r=j.recenttracks.track.slice(0,10).find(x=>x?.['@attr']?.nowplaying===true||x?.['@attr']?.nowplaying==='true');
     if(!r)return null;
     const name=text(r.name),artist=text(r.artist),album=text(r.album);if(!name||!artist)throw Error('Invalid track');
-    imageState=describeImages(r.image);
-    return {name,artist,album,images:imageCandidates(r.image),start:Date.now(),trackPath:canonicalTrackPath(r.url)||'/music/'+part(artist)+'/_/'+part(name)};
+    const privateMode=genericMode();
+    imageState=privateMode?'Hidden by privacy mode':describeImages(r.image);
+    return {name,artist,album,images:privateMode?[]:imageCandidates(r.image),start:Date.now(),trackPath:canonicalTrackPath(r.url)||'/music/'+part(artist)+'/_/'+part(name)};
   }
   // ARTWORK — resolve only validated URLs/assets, under current authorization.
   async function proxy(url,current){
@@ -484,7 +488,7 @@
         if(typeof p==='string'&&p.length<=1024&&p.slice(p.indexOf('/https/')+7)===url.slice(8)&&/^external\/[A-Za-z0-9_-]+\/https\/[A-Za-z0-9._/-]+$/.test(p)){proxyState='Resolved';return 'mp:'+p;}
         proxyState='Unexpected proxy response';
       }catch(err){if(current())proxyState=err instanceof RequestFailure?'Proxy '+err.code:'Proxy request failed';}
-    });
+    },undefined,current);
   }
   const logoId=()=>typeof s.logoAssetId==='string'&&validId(s.logoAssetId.trim())?s.logoAssetId.trim():undefined;
   async function named(current){
@@ -500,7 +504,7 @@
       result['music-large']=first(['music-large','lastfm-large','last.fm-large','lastfm','last.fm','logo','icon']);
       result['music-small']=first(['music-small','lastfm-small','last.fm-small']);result.ids=ids;
       return result;
-    },value=>!value?60000:value['music-large']&&value['music-small']?3600000:300000);
+    },value=>!value?60000:value['music-large']&&value['music-small']?3600000:300000,current);
   }
   function baseActivity(t,c){
     if(genericMode())return {application_id:APP,name:'Music',details:'Listening to music',type:2,flags:1,status_display_type:0,buttons:['Last.fm'],metadata:{button_urls:[ROOT+'/']}};
@@ -758,7 +762,7 @@
   async function report(){
     if(!alive)return;
     const local=localTrack();
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(local?.name||'None'),'Artist: '+(local?.artist||'None'),'Polls: '+polls,'Activity builds: '+builds,'Effective poll interval: '+Math.round(pollInterval()/1000)+'s','Timer: '+(genericMode()||s.elapsed!==true?'Hidden':timerMode),'Scheduler iterations: '+loopTicks,'Cache entries: '+cache.size,'Cache hits: '+cacheHits,'Cache misses: '+cacheMisses,'Expired entries purged: '+cachePurged,'Conflict: '+(conflictKind||'None observed'),'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Logo: '+logoState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&desiredKey()===sent),'Application: '+(!applicationReady()?'Invalid or changed; reload required':APP===DEFAULT_APP?'Default':'Custom'),'License: GPL-3.0-or-later; no warranty','Version: 1.2.1'].join('\n')});
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(local?.name||'None'),'Artist: '+(local?.artist||'None'),'Polls: '+polls,'Activity builds: '+builds,'Effective poll interval: '+Math.round(pollInterval()/1000)+'s','Timer: '+(genericMode()||s.elapsed!==true?'Hidden':timerMode),'Scheduler iterations: '+loopTicks,'Cache entries: '+cache.size,'Cache hits: '+cacheHits,'Cache misses: '+cacheMisses,'Expired entries purged: '+cachePurged,'Conflict: '+(conflictKind||'None observed'),'Artwork: '+artState,'API images: '+(genericMode()?'Hidden by privacy mode':imageState),'Proxy: '+proxyState,'Logo: '+logoState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&desiredKey()===sent),'Application: '+(!applicationReady()?'Invalid or changed; reload required':APP===DEFAULT_APP?'Default':'Custom'),'License: GPL-3.0-or-later; no warranty','Version: 1.2.1'].join('\n')});
   }
   try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{if(!alive)return;const local=localTrack();phoenix.ui.toast(local?local.name+(local.artist?' — '+local.artist:''):pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
