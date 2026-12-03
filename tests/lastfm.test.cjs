@@ -474,7 +474,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('generic mode never classifies artwork in local diagnostics including silent setting changes',async()=>{
    for(const art of [img,'','https://invalid.example/image.png']){let r=runtime({art,settings:{privacyMode:true}});await r.tick(25);r.emit();assert.equal(track(r).details,'Listening to music');assert.match(r.report(),/API images: Hidden by privacy mode/);assert.equal(r.calls.filter(x=>typeof x==='object'||typeof x==='string'&&x.includes('/assets')).length,0);r.unload();}
-   let r=runtime();await r.tick(25);assert.match(r.report(),/API images: accepted/);r.settings.privacyMode=true;assert.match(r.report(),/API images: Hidden by privacy mode/);r.emit();assert.equal(track(r),undefined);r.unload();
+   let r=runtime();await r.tick(25);assert.match(r.report(),/API images: accepted/);r.settings.privacyMode=true;assert.match(r.report(),/API images: Hidden by privacy mode/);assert.match(r.report(),/Artwork: Artwork disabled/);assert.match(r.report(),/Proxy: Hidden by privacy mode/);assert.match(r.report(),/Logo: Disabled/);r.press('copyDiagnostics');await r.tick(0);assert.match(r.copied.at(-1),/Proxy: Hidden by privacy mode/);assert.ok(!r.copied.at(-1).includes('Actual cover resolved'));r.emit();assert.equal(track(r),undefined);r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
