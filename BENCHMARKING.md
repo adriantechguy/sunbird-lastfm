@@ -13,6 +13,8 @@ The same simulated Phoenix runtime and fake clock were used with pinned v1.0.1, 
 
 The 55% reduction in rapid-conflict native commands does not establish an overall CPU or bandwidth reduction. Adaptive polling is opt-in; after extended inactivity it can delay detection of resumed playback. The v1.2.0 24-hour default-interval regression simulation counted 5,760 Last.fm reads, 720 REST identity reads, 2,880 REST privacy reads, 24 artwork proxy requests and 24 native presence commands with hourly track changes. Results depend on the simulated host and settings.
 
+The final v1.2.1 maintenance release reproduced the same 24-hour default-interval counts (5,760 Last.fm reads, 720 REST identity reads, 2,880 REST privacy reads, 24 artwork proxy requests and 24 native commands) in the native regression suite ([run 47021803285](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47021803285)). The 30-minute adaptive-idle regression counted 32 reads including resumed playback, compared with 120 fixed-interval reads. The maintainer confirmed all 14 live functional checks; this does not establish measured CPU, RAM, battery or network-byte improvements.
+
 ## Actual desktop A/B procedure
 
 1. On each OS, record the exact client, runtime, plugin version/commit, device, power mode, and refresh settings. Close unrelated apps and use the same authorized Last.fm test account and comparable playlists.
