@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: December 2, 2026 (covers v1.2.1 stable)
+Last updated: December 2, 2026 (covers v1.2.2 stable)
 
 Last.fm Rich Presence for Sunbird is an unofficial, open-source plugin that runs locally in a modified Discord client. It has no maintainer-operated backend, analytics or telemetry. The maintainer does not receive your credentials or listening activity through the plugin.
 
@@ -49,3 +49,9 @@ The elapsed timer uses local successful observation times, with bounded estimate
 Settings changes immediately discard cached listening details. Local diagnostics and the now-playing command also require current settings and authorization, so silent edits cannot display stale track information. Previously opened native sheets, clipboard contents, and already published service-side data are not retroactively erased. Unknown or malformed outgoing presence frames suspend new Last.fm reads until a supported visible frame (or a new session) and renewed authorization. A timed-out owner lookup revokes cached authorization without treating an unresolved host operation as cancelled. Malformed privacy-mode values default to generic sharing; other optional disclosures require explicit boolean true. Temporary pause becomes a manual pause after a detected clock discontinuity, including an extended sleep gap, rather than resuming unexpectedly. No new persistent data, permissions or network destinations are introduced. In-flight native operations and credential-bearing settings cannot be securely zeroized by the plugin.
 
 Delayed artwork operations cannot repopulate purged caches: writes require the current cache generation and current authorization and track guard. Generic mode skips artwork classification and masks artwork, proxy and logo labels in local and exported diagnostics, including silent setting changes. Aggregate cache and request counters remain available and may reflect usage patterns; review before sharing. The promoted source retains its original immutable privacy-policy link for byte-identical release; this updated policy documents the final fixes.
+
+## v1.2.2 maintenance release
+
+A temporary pause keeps an in-memory preference snapshot (including references to the configured username and API key) only until cancellation or expiry. Observed changes to settings, including silent changes while paused, cancel automatic resume; reload, account/session invalidation and clock discontinuities also cancel it. The paused flag remains set. Explicit user enable/resume is permitted with renewed authorization. Changes that happen and revert entirely between observations cannot be detected. The snapshot is never logged, exported, persisted or transmitted. JavaScript does not guarantee memory zeroization.
+
+For selected cosmetic settings (heading, member-list display, listening label, logo and logo asset), the plugin may retain a short-lived in-memory artist/title and previous timing observation to preserve elapsed time. It cannot publish from that seed alone: a fresh authorized Last.fm poll must confirm the same artist and title within the normal polling window. The seed expires or is discarded on noncosmetic settings changes, privacy or account loss, pause, outage, unload and clock discontinuity. No new network destination, persistent data or permission is introduced.
