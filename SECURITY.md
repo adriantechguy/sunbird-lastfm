@@ -2,7 +2,7 @@
 
 This unofficial plugin is experimental, AI-assisted and has not received an independent professional security audit. It runs in a modified Discord client with the `http`, `discord` and `hooks` permissions. Review the source and the installation URL before granting permissions.
 
-v1.0.1 is the stable version, with 83 passing mocked test groups in an adapted V8 harness and maintainer-reported live operation of its v0.4.4 candidate on Windows and macOS on December 2, 2026. v1.0.1 changes version identifiers only from v1.0.0; native Node.js and CI remain unverified. These reports do not establish that every application-switching, privacy or failure scenario was tested live. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
+v1.2.0 is the stable version. The exact promoted runtime passed 118 regression groups on Node 22/24 across Windows, macOS and Ubuntu ([run 47018234269](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47018234269)); the maintainer completed all ten live desktop checks on December 2, 2026. This is not an independent professional security audit or proof of all possible host behavior. Please include the exact plugin version and Sunbird/Phoenix build when reporting an issue.
 
 ### Permissions
 
@@ -87,7 +87,7 @@ Album-cover proxying can be disabled independently of the application logo. One 
 
 96 regression groups passed in all six native CI environments ([run 47015280105](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47015280105)); maintainer reported the preview working. The final metadata-only description edit retains complete GPL licensing. No independent audit or platform approval is claimed.
 
-### v1.2.0 preview hardening
+### v1.2.0 stable hardening
 
 - A mismatched fresh owner result during native publication invalidates account and privacy authorization immediately; a known owner mismatch cannot authorize clearing or injection. A fresh verified session is needed before publication resumes.
 - The manual logo ID must be a valid unsigned 64-bit snowflake and appear in the selected application's returned asset list. Unavailable or incomplete verification falls back to validated named assets or text. This does not independently prove asset ownership or artwork rights.
@@ -97,7 +97,7 @@ Album-cover proxying can be disabled independently of the application logo. One 
 - Conflict state is based on observed outgoing frames, not an authoritative live API. Native probes are deferred for 60 seconds after observed conflict; natural frames can restore presence sooner. Capped jitter applies to transient Last.fm failures without shortening rate-limit deadlines.
 - Local preview uses fictional track data and no network. Connection status and optional safe diagnostics remain local; aggregate counters may reveal usage patterns. Source-pattern screening in CI checks the current and archived JavaScript without printing matches. It cannot detect all secrets, inspect all Git history or substitute for GitHub secret scanning and push protection.
 - Timer starts are derived only from local observation times, never remote timestamp/duration fields. Timing is invalidated on privacy/owner loss, pause or clock discontinuities; the safe report contains only fixed timing labels, not exact timestamps. No additional network destinations, storage or permissions.
-- 118 mocked regression groups passed in adapted V8. Timer revision passed native CI (run 47018234269); real host behavior of v1.2.0 still needs validation before stable promotion. No new permissions or services, independent audit, signed tags or verified platform approval.
+- 118 regression groups passed in all six native CI environments (run 47018234269); maintainer completed the ten live validation checks. Promotion preserves the tested source. No new permissions or services, independent audit, signed tags or verified platform approval.
 
 ### Repository security controls
 
