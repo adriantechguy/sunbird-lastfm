@@ -1,4 +1,4 @@
-// @description Last.fm Rich Presence with native automatic publishing. GPL-3.0-or-later; no warranty.
+// @description Display your Last.fm listening activity on Discord with automatic Rich Presence and album artwork.
 // @version 1.1.0
 // @author Community
 // @enabled false
