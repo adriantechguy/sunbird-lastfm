@@ -14,10 +14,10 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 **Maintenance preview (live desktop validation required):** pause and clear the old plugin, verify the activity is gone, then install only this pinned candidate. Do not run both versions together.
 
 ```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dfa5f8e52fef2ff9d79a37392a9556389ace9b70/lastfm-rich-presence.js
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c43822b7e2367d6836660a451020af8af9d4ba79/lastfm-rich-presence.js
 ```
 
-Preview SHA-256: `675df6995caf863b7453216a6a0196cd675c76d6c5606d365d7174f6f5f4fb69`. The stable installation instructions below remain v1.2.0.
+Preview SHA-256: `853a75fe8b03da4fa22a9fb910cd1cc3a3511cfd44bfedc107f6382b4c37da98`. The stable installation instructions below remain v1.2.0.
 
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
@@ -85,7 +85,7 @@ Album covers are included by default and their validated URLs may be sent to Dis
 
 ## Development
 
-v1.2.1 is a maintenance-only candidate: immediate listening-cache purging and local-display freshness checks, fail-closed malformed gateway frames and owner timeouts, strict boolean handling, stale callback guards, conservative temporary-pause recovery after clock jumps, and expanded source credential screening. The elapsed estimation algorithm, controls and permissions are unchanged. 127 mocked regression groups passed in the adapted harness; live desktop validation and final native CI must be verified separately. No major architectural rewrite.
+v1.2.1 is a maintenance-only candidate: immediate listening-cache purging and local-display freshness checks, fail-closed malformed gateway frames and owner timeouts, strict boolean handling, stale callback guards, conservative temporary-pause recovery after clock jumps, and expanded source credential screening. The elapsed estimation algorithm, controls and permissions are unchanged. 129 regression groups passed in native CI ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47021803285)); live desktop validation remains outstanding. The final follow-up prevents obsolete artwork jobs from refilling a purged cache and masks artwork classifications in generic privacy mode, including silent settings edits. No major architectural rewrite.
 
 
 v1.1.0 passed 96 regression groups on all six Windows/macOS/Ubuntu Node 22/24 CI jobs ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47015280105)); the maintainer reported that the preview works. v1.2.0 adds optional generic listening privacy mode, temporary pause, sample preview, connection status, guided credential removal, conflict throttling, stricter owner and logo validation, LRU and expiry cleanup, and a source credential screen. **118 regression groups passed on all six native CI environments** ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47018234269)). The maintainer completed all ten live checks. Stable promotion preserves the exact tested JavaScript bytes. The elapsed timer estimates short observed transitions (up to 30 seconds between successful polls), preserves timing through album metadata corrections, and resets after authorization loss or long interruptions. It cannot detect exact playback position, pauses, seeks or uninterrupted repeats. No extra API requests. See [benchmarking](BENCHMARKING.md).
