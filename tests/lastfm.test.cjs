@@ -16,7 +16,7 @@ function runtime(opts={}){
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
  fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(resolve=>{resolveApi=resolve;});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:state.images??[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(/^https:\/\/discord\.com\/api\/v10\/oauth2\/applications\/[0-9]{17,20}\/assets$/.test(url))return response(state.namedBody??[{name:'music-large',id:ID},{name:'music-small',id:OTHER}],state.namedStatus||200);throw Error('Unexpected URL');},
- discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings')return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);throw Error('Unexpected GET');},
+ discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings'){if(state.meHangAfterSettings)state.meHang=true;return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);}throw Error('Unexpected GET');},
  post:async(url,body)=>{calls.push({url,body});if(state.proxyHang)return new Promise(resolve=>{resolveProxy=()=>resolve(response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]));});if(state.proxyStatus)return response({retry_after:120},state.proxyStatus);if(state.rejectArt===body.urls[0])return response([]);return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
  command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;nativeTimes.push(time);if(state.noFrame)return null;if(state.nativeHang)return new Promise(()=>{});return emit();}}
  };
@@ -289,7 +289,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   let r=runtime({art:'',namedStatus:403,settings:{logoAssetId:OTHER}});await r.tick(45);assert.equal(track(r).assets.large_image,OTHER);assert.ok(!r.calls.some(x=>typeof x==='string'&&x.includes('/assets')));r.set('logoAssetId','https://evil.example/');await r.tick(45);assert.equal(track(r).assets,undefined);r.unload();
  });
  await test('privacy policy opens only on explicit action and never shares credentials',async()=>{
-  let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('privacyPolicy');assert.equal(r.opened[0],'https://github.com/adriantechguy/sunbird-lastfm/blob/2330e713bdee96161bc448e3a507876369967e9d/PRIVACY.md');assert.equal(r.calls.length,0);r.unload();
+  let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('privacyPolicy');assert.equal(r.opened[0],'https://github.com/adriantechguy/sunbird-lastfm/blob/9ca01c11df83d1f9c513c8d235fde9d0192fa8fc/PRIVACY.md');assert.equal(r.calls.length,0);r.unload();
  });
  await test('24-hour simulated default 15-second polling with artwork enabled',async()=>{
   let r=runtime({settings:{interval:'15'}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
@@ -338,6 +338,12 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('idle scheduler reduces loop iterations while leaving privacy revocation responsive',async()=>{
    let r=runtime({settings:{publish:false}});await r.tick(600);const count=Number(r.report().match(/Scheduler iterations: (\d+)/)[1]);assert.ok(count<500,'disabled scheduler ticks: '+count);assert.equal(r.calls.length,0);console.log('10-minute disabled scheduler:',count,'iterations vs nominal 1800 previously');r.unload();
+ });
+ await test('negative REST privacy response blocks immediately without waiting for second owner lookup',async()=>{
+   let r=runtime();await r.tick(25);assert.ok(track(r));r.state.privacy=false;r.state.meHangAfterSettings=true;await r.tick(15);r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Blocked: activity sharing off or unknown/);const count=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(25);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,count);r.unload();
+ });
+ await test('late old cover is discarded when the current track changes',async()=>{
+   let r=runtime({proxyHang:true});await r.tick(25);assert.ok(track(r));r.state.song='New cover';r.state.art=img.replace('c'.repeat(32),'d'.repeat(32));await r.tick(25);r.releaseProxy();await r.tick(90);r.emit();assert.equal(track(r).details,'New cover');assert.ok(track(r).assets.large_image.includes('d'.repeat(32)));assert.ok(!track(r).assets.large_image.includes('c'.repeat(32)));r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
