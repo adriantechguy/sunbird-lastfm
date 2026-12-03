@@ -96,7 +96,8 @@ Album-cover proxying can be disabled independently of the application logo. One 
 - Artwork entries are periodically swept and least-recently-used eviction is bounded to 100 entries. Raw credential values are not added to artwork jobs, but current settings snapshots and in-flight host requests may retain them; JavaScript cannot guarantee zeroization.
 - Conflict state is based on observed outgoing frames, not an authoritative live API. Native probes are deferred for 60 seconds after observed conflict; natural frames can restore presence sooner. Capped jitter applies to transient Last.fm failures without shortening rate-limit deadlines.
 - Local preview uses fictional track data and no network. Connection status and optional safe diagnostics remain local; aggregate counters may reveal usage patterns. Source-pattern screening in CI checks the current and archived JavaScript without printing matches. It cannot detect all secrets, inspect all Git history or substitute for GitHub secret scanning and push protection.
-- 110 mocked regression groups passed in adapted V8. Native CI and real host behavior of v1.2.0 need independent verification before stable promotion. No new permissions or services, independent audit, signed tags or verified platform approval.
+- Timer starts are derived only from local observation times, never remote timestamp/duration fields. Timing is invalidated on privacy/owner loss, pause or clock discontinuities; the safe report contains only fixed timing labels, not exact timestamps. No additional network destinations, storage or permissions.
+- 118 mocked regression groups passed in adapted V8. Timer revision passed native CI (run 47018234269); real host behavior of v1.2.0 still needs validation before stable promotion. No new permissions or services, independent audit, signed tags or verified platform approval.
 
 ### Repository security controls
 
