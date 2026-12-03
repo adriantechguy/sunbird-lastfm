@@ -2,7 +2,7 @@
 
 Show your currently playing Last.fm track on Discord using [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**v1.0.1 — stable release** · Stable fallback: v0.4.3 · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
+**v1.1.0 — preview (desktop validation required)** · Stable: v1.0.1 · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
 
 > [!WARNING]
 > Unofficial, vibe-coded and unaudited. Developed primarily with ChatGPT, reviewed with ChatGPT and Claude, and tested by the maintainer. Discord prohibits client modifications in its [platform manipulation policy](https://discord.com/safety/platform-manipulation-policy-explainer). This plugin requires a modified client and undocumented Discord endpoints; use may result in account or application enforcement. [Discord terms](https://discord.com/terms). No platform approval is claimed.
@@ -10,6 +10,14 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 [Install](#installation) · [Setup](#setup) · [Settings](#settings) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Releases & checksums](RELEASES.md) · [Changelog](CHANGELOG.md)
 
 ## Installation
+
+**Preview:** pause and clear the stable plugin, then uninstall it before installing this candidate. Do not run both versions together. Preview source:
+
+```text
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/a67cec59b1cb58ff74944698b84efc4474bcedfe/lastfm-rich-presence.js
+```
+
+SHA-256: `785a92170f46543a82e18567d55b1ccd9851ac9bbdcf39bd1f2f2c95d27754d8`. The installation instructions below retain the stable v1.0.1 link for rollback.
 
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
@@ -35,17 +43,18 @@ A commit pin prevents later branch changes from altering the file; the installer
 
 ## Settings
 
-| Setting | v1.0.1 defaults |
+| Setting | v1.1.0 preview defaults |
 | --- | --- |
 | Publish / profile sharing / descriptive track button | Off |
 | Clickable metadata / listening status / elapsed timer | On |
-| Album cover | Automatic when available |
+| Share album covers | On (independently disable for logo-only or text-only presence) |
+| Adaptive idle polling | Off |
 | Application logo | On |
 | Hide with other music / other activity | On / Off |
 | Heading / status display | Song - artist / Heading |
 | Refresh | 15 seconds |
 
-Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, including legacy 16, fall back to 15). Privacy checks and clearing are independent of polling. Settings are ordered by setup, publishing, appearance and advanced controls. Custom headings support `{title}`, `{artist}` and `{album}`.
+Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, including legacy 16, fall back to 15). Optional adaptive idle polling raises the interval to at least 30s after 1 minute idle, 60s after 5 minutes and 120s after 15 minutes. It never shortens your selected interval; detecting resumed music may take longer. Privacy checks and clearing are independent of polling. Settings are ordered by setup, publishing, appearance and advanced controls. Custom headings support `{title}`, `{artist}` and `{album}`.
 
 **Custom Discord application:** Enter your public Application ID from the [Developer Portal](https://discord.com/developers/applications), or leave it blank for the maintainer-owned default. Clear old presence, reload and resume. No token or client secret required. For the logo fallback, upload an authorized image to the selected application's Rich Presence Art Assets as `music-large` (optional `music-small`). Existing `lastfm-large`, `lastfm-small`, `lastfm` or `logo` assets are also recognized. If automatic discovery fails, enter that application's numeric logo asset ID in **Logo asset ID (optional)**. An application ID is not an asset ID. [Details](SECURITY.md#maintainer-application-assets).
 
@@ -59,9 +68,11 @@ If activity is missing, check Last.fm key access, now-playing status, Discord sh
 
 Publishing is opt-in, with account and global privacy checks. No plugin telemetry, direct Discord token reads or profile scraping. The host stores masked settings without application-level encryption; the API key is sent over HTTPS in the Last.fm query. Per-server privacy and native clearing cannot be guaranteed.
 
-Album covers are included automatically when available and their validated URLs may be sent to Discord. If you cannot authorize this use, leave publishing disabled. Use your own authorized key and artwork; Last.fm API usage must be non-commercial unless separately authorized (this does not restrict GPL software redistribution). [Last.fm API terms](https://www.last.fm/api/tos) and brand/approval requirements still need clarification. [Privacy policy and data removal](PRIVACY.md) · [Security details and limitations](SECURITY.md) · [Report a vulnerability privately](https://github.com/adriantechguy/sunbird-lastfm/security/advisories).
+Album covers are included by default and their validated URLs may be sent to Discord. In the preview, disable **Share album covers** to prevent new cover proxy requests. Use only authorized artwork; the application logo can also be disabled. **Copy safe diagnostics** exports fixed status labels locally without credentials, account identifiers, URLs or track names. Review before sharing. Use your own authorized key and artwork; Last.fm API usage must be non-commercial unless separately authorized (this does not restrict GPL software redistribution). [Last.fm API terms](https://www.last.fm/api/tos) and brand/approval requirements still need clarification. [Privacy policy and data removal](PRIVACY.md) · [Security details and limitations](SECURITY.md) · [Report a vulnerability privately](https://github.com/adriantechguy/sunbird-lastfm/security/advisories).
 
 ## Development
+
+The v1.1.0 candidate adds opt-in adaptive polling, faster distinct-track updates, bounded asynchronous artwork, reduced scheduler wakeups, stronger privacy invalidation, and local diagnostic export. **96 mocked regression groups passed in an adapted V8 harness** before the description-only change. Native CI and live desktop testing of the candidate remain unverified. The approximate elapsed timer is retained; actual CPU, memory and battery improvements have not been measured.
 
 v1.0.1 is a version-only patch of v1.0.0, which promotes the desktop-tested v0.4.4 implementation. The experimental playback timer is excluded. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **83 mocked regression groups passed in an adapted V8 harness**; native Node.js and CI remain unverified. The version-bumped artifact has not been separately live-tested.
 
