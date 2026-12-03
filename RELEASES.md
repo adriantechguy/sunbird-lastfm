@@ -4,6 +4,7 @@ The links below pin immutable Git commits rather than tracking a branch. These a
 
 | Version | Source | Status |
 | --- | --- | --- |
+| 1.1.0 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/a67cec59b1cb58ff74944698b84efc4474bcedfe/lastfm-rich-presence.js) | Candidate only; 96 mocked regression groups; desktop validation required |
 | 1.0.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c3a140f0a9034c083e3a6fc36ec6d31c9438727f/lastfm-rich-presence.js) | Current stable; version-only patch; 83 mocked regression groups passed |
 | 1.0.0 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/227f74c119ef767444ad0f0b73cb92f58b96bf60/lastfm-rich-presence.js) | Previous stable; candidate tested on Windows/macOS |
 | 0.4.4-hardened | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/e4b4572de7a995be167061f992d3f05e3aff0bc2/lastfm-rich-presence.js) | Historical desktop-tested candidate; internal version 0.4.4; experimental timer excluded |
@@ -52,6 +53,12 @@ The eight earlier archives are pinned to commit `5018d31a7538e203bb5175eb1ef8e76
 | 0.1.0 | `f58c869b90d53349a04a90db0897618f3cfd112e4bb66dc35f47315c5ba7b293` |
 
 ## SHA-256
+
+**1.1.0 preview** (commit `a67cec59b1cb58ff74944698b84efc4474bcedfe`)
+
+```text
+785a92170f46543a82e18567d55b1ccd9851ac9bbdcf39bd1f2f2c95d27754d8
+```
 
 **1.0.1** (commit `c3a140f0a9034c083e3a6fc36ec6d31c9438727f`)
 
