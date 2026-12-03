@@ -290,7 +290,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   let r=runtime({art:'',namedStatus:403,settings:{logoAssetId:OTHER}});await r.tick(45);assert.equal(track(r).assets,undefined);assert.ok(r.calls.some(x=>typeof x==='string'&&x.includes('/assets')));r.state.namedStatus=200;r.press('refresh');await r.tick(45);assert.equal(track(r).assets.large_image,OTHER);r.set('logoAssetId','345678901234567890');await r.tick(45);assert.equal(track(r).assets.large_image,ID);r.set('logoAssetId','https://evil.example/');await r.tick(45);assert.equal(track(r).assets.large_image,ID);r.unload();
  });
  await test('privacy policy opens only on explicit action and never shares credentials',async()=>{
-  let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('privacyPolicy');assert.equal(r.opened[0],'https://github.com/adriantechguy/sunbird-lastfm/blob/9ca01c11df83d1f9c513c8d235fde9d0192fa8fc/PRIVACY.md');assert.equal(r.calls.length,0);r.unload();
+  let r=runtime({settings:{publish:false}});await r.tick(10);assert.equal(r.opened.length,0);r.press('privacyPolicy');assert.equal(r.opened[0],'https://github.com/adriantechguy/sunbird-lastfm/blob/5f6b829144eff42ef208891767a40844f6296292/PRIVACY.md');assert.equal(r.calls.length,0);r.unload();
  });
  await test('24-hour simulated default 15-second polling with artwork enabled',async()=>{
   let r=runtime({settings:{interval:'15'}});for(let h=0;h<24;h++){r.state.song='Hour '+h;await r.tick(3600);assert.equal(track(r).details,'Hour '+h);}
