@@ -1,8 +1,8 @@
 # Historical source archive
 
-**Historical reference only. Do not install these obsolete or experimental builds.** Current stable is [v1.2.0](../README.md). Earlier code may have privacy, artwork, compatibility and service-terms limitations. See [SECURITY.md](../SECURITY.md) and [PRIVACY.md](../PRIVACY.md).
+**Historical reference only. Do not install these obsolete or experimental builds.** Current stable is [v1.2.1](../README.md). Earlier code may have privacy, artwork, compatibility and service-terms limitations. See [SECURITY.md](../SECURITY.md) and [PRIVACY.md](../PRIVACY.md).
 
-This archive contains every recovered, documented former version, plus two identifiable v0.4.4 development variants. The `0.4.4-pre-logo` and `0.4.4-experimental-timer` names are archive labels only; both retain internal version 0.4.4. The timer experiment was not shipped in v1.0.0 or v1.0.1. Notice-only duplicates of the same runtime implementation are represented by their corrected, licensed snapshots; the original checksums remain in [RELEASES.md](../RELEASES.md).
+This archive contains recovered and documented former versions, plus identifiable historical development variants. Intermediate commits remain in Git history. The `0.4.4-pre-logo` and `0.4.4-experimental-timer` names are archive labels only; both retain internal version 0.4.4. The timer experiment was not shipped in v1.0.0 or v1.0.1. Notice-only duplicates of the same runtime implementation are represented by their corrected, licensed snapshots; the original checksums remain in [RELEASES.md](../RELEASES.md).
 
 Pre-repository sources are recovered archival copies with licensing and historical notices added. Later sources are byte-identical to the pinned Git snapshots. The archive is distributed with the repository's [GPLv3 license](../LICENSE); retain that license and source notices when redistributing. Old public application identifiers are historical, not permission to use other applications' assets. All newly copied sources were checked for apparent credentials and personal data; no private configuration, conversations or logs are included. This is a targeted review, not a comprehensive security audit.
 
@@ -30,12 +30,13 @@ Pre-repository sources are recovered archival copies with licensing and historic
 | 0.4.4-hardened | [JavaScript](v0.4.4-hardened/lastfm-rich-presence.js) | `45e9affd54435c81c65f76dcff1989afdb0e9cc1f3b7bb05a9ae3c564da9fc1b` |
 | 0.4.4-pre-logo | [JavaScript](v0.4.4-pre-logo/lastfm-rich-presence.js) | `2ea69d69849c7c54d4be20ececc4c794ee3abe98fa6dbe1f43f1e5c4d3a35ddc` |
 | 1.0.0 | [JavaScript](v1.0.0/lastfm-rich-presence.js) | `3c42318169bf6b26fccfb76f08c59568c4d5e3bd9cf3cb3a7fcec80b40fb6105` |
-
 | 1.0.1 | [JavaScript](v1.0.1/lastfm-rich-presence.js) | `7d5e639589aaf2363ac8c7abd5a7e70b687d00e8cd33972623a4b3178b99dff9` |
 | 1.1.0-preview | [JavaScript](v1.1.0-preview/lastfm-rich-presence.js) | `785a92170f46543a82e18567d55b1ccd9851ac9bbdcf39bd1f2f2c95d27754d8` |
 | 1.2.0-pre-timer | [JavaScript](v1.2.0-pre-timer/lastfm-rich-presence.js) | `6cf1fc91b2c337ff327060e549f5083b072730e14cf4721f98fe877c1dc83fbc` |
+| 1.2.0 | [JavaScript](v1.2.0/lastfm-rich-presence.js) | `ae65911366dceda7f2d6316a7213a5c2c102b3b4e876778888c17faf389cf6ce` |
+| 1.2.1-pre-cache-fix | [JavaScript](v1.2.1-pre-cache-fix/lastfm-rich-presence.js) | `675df6995caf863b7453216a6a0196cd675c76d6c5606d365d7174f6f5f4fb69` |
 
-The three newest archival copies are byte-identical to their original public Git blobs. The pre-timer name is an archive label, not a separate internal version.
+The latest five archival copies are byte-identical to their original public Git blobs. The pre-timer and pre-cache-fix names are archive labels, not separate internal versions.
 
 Earlier later-generation archived files are pinned together at commit `6741a7cdace50027f00135b496caa3174f437d97`. The original Git source pins and historical checksums are in [RELEASES.md](../RELEASES.md). No separately generated v0.3.0 or other missing version was verified. Numbering gaps are not reconstructed artificially.
 
