@@ -62,7 +62,7 @@
   class RequestFailure extends Error {
     constructor(code){super(code);this.code=code;}
   }
-  const validId=v=>typeof v==='string'&&/^\d{17,20}$/.test(v);
+  const validId=v=>typeof v==='string'&&/^[1-9]\d{16,19}$/.test(v)&&(v.length<20||v<='18446744073709551615');
   // Count UTF-16 units conservatively and never split a surrogate pair.
   function clean(v){
     if(typeof v!=='string')return '';
@@ -91,7 +91,7 @@
   const text=v=>clean(typeof v==='string'?v:v?.['#text']);
   const enc=v=>encodeURIComponent(Array.from(String(v),c=>c.length===1&&/[\uD800-\uDFFF]/.test(c)?'\uFFFD':c).join('')).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16));
   const part=v=>enc(v).replace(/^\.{1,2}$/,'_');
-  function forgetListening(){track=null;activity=null;activityKey='clear';checked=0;lastSuccessAt=0;idleSince=0;builtAt=0;artWanted=null;publishAfter=0;cache.clear();pollState='Waiting for fresh listening data';artState=imageState=proxyState='Not checked';logoState='Not checked';}
+  function forgetListening(){activePreferences=null;track=null;activity=null;activityKey='clear';checked=0;lastSuccessAt=0;idleSince=0;builtAt=0;artWanted=null;publishAfter=0;cache.clear();pollState='Waiting for fresh listening data';artState=imageState=proxyState='Not checked';logoState='Not checked';}
   function invalidatePrivacy() {
     authEpoch++;
     epoch++;
@@ -111,7 +111,7 @@
     checked=0;
     due=0;
   }
-  function reset(){epoch++;due=0;attemptKey='';attempts=0;activity=null;activityKey='clear';checked=0;failures=0;activePreferences=null;idleSince=0;lastSuccessAt=0;artWanted=null;publishAfter=0;builtAt=0;}
+  function reset(){epoch++;conflictUntil=0;conflictKind='';due=0;attemptKey='';attempts=0;activity=null;activityKey='clear';checked=0;failures=0;activePreferences=null;idleSince=0;lastSuccessAt=0;artWanted=null;publishAfter=0;builtAt=0;}
   function securityReset(){reset();invalidateAuth();}
   function stop(){pauseUntil=0;paused=true;savePause();reset();forgetListening();clearRequested=sent!=='clear';phoenix.ui.toast('Publishing paused. Verify clearing before uninstalling.');}
   function resume(){if(!applicationReady()){phoenix.ui.toast('Set a valid application ID and reload the plugin before resuming.');return;}if(s.publish!==true){phoenix.ui.toast('Enable Publish Rich Presence first.');return;}pauseUntil=0;paused=false;savePause();clearRequested=false;securityReset();phoenix.ui.toast('Rechecking account and activity privacy');}
@@ -176,9 +176,10 @@
 
     // Advanced and support
     applicationId:{type:'secret',title:'Discord application ID (optional)',default:'',description:'Public application ID; blank uses the default. Clear old presence and reload after editing.',onChange:applicationChanged},
-    logoAssetId:{type:'text',title:'Logo asset ID (optional)',default:'',description:'Public numeric Rich Presence asset ID from your selected application, not its application ID. Leave blank for automatic lookup. Use authorized artwork only.',onChange:reset},
+    logoAssetId:{type:'text',title:'Logo asset ID (optional)',default:'',description:'Public numeric Rich Presence asset ID, verified against the asset list of the selected application before use. Leave blank for automatic lookup.',onChange:reset},
     refresh:button('Refresh and clear artwork cache',()=>{cache.clear();reset();authDue=0;}),
     diagnostics:button('Diagnostics',()=>{void report().catch(()=>phoenix.log.warn('Last.fm diagnostics unavailable'));}),
+    connectionStatus:button('Connection status',()=>{void showConnectionStatus().catch(()=>phoenix.log.warn('Last.fm connection status unavailable'));}),
     preview:button('Preview presence (sample)',()=>{void previewPresence().catch(()=>phoenix.log.warn('Last.fm preview unavailable'));}),
     forgetCredentials:button('Remove credentials (guided)',()=>{void forgetCredentials().catch(()=>phoenix.log.warn('Last.fm reset guide unavailable'));}),
     copyDiagnostics:{type:'button',title:'Copy safe diagnostics',description:'Copies a local report without usernames, keys, account IDs, URLs, track names or listening history.',onPress:()=>{void copySafeDiagnostics().catch(()=>phoenix.log.warn('Last.fm diagnostic export unavailable'));}},
@@ -585,7 +586,9 @@
     polls++;
     try{
       const j=await api(c,current);if(!current())return;
-      const t=parse(j);if(containsKey(t,c.key))throw Error('Unexpected credential in track');
+      let t=parse(j);if(containsKey(t,c.key))throw Error('Unexpected credential in track');
+      // Generic mode needs only the fact of playback, not retained catalogue metadata.
+      if(t&&s.privacyMode===true)t={name:'Listening to music',artist:'',album:'',images:[],trackPath:'/',start:Date.now()};
       if(t&&track&&t.name===track.name&&t.artist===track.artist&&t.album===track.album)t.start=track.start;
       lastSuccessAt=Date.now();
       if(!t){commitActivity(null);track=null;checked=0;artWanted=null;publishAfter=0;if(!idleSince)idleSince=Date.now();due=Date.now()+pollInterval();pollState='Nothing currently playing';failures=0;return;}
@@ -598,7 +601,7 @@
         const base=baseActivity(t,c),needsArtwork=s.privacyMode!==true&&(s.shareArtwork===true&&t.images.length>0||s.showLogo===true);
         builtAt=Date.now();builds++;
         if(changed){commitActivity(base);publishAfter=needsArtwork?Date.now()+3000:0;artState=needsArtwork?'Resolving artwork':'Artwork disabled';}
-        if(needsArtwork){const artworkCurrent=()=>current()&&sameTrack(t,track)&&t.start===track?.start&&Boolean(ready());queueArtwork(base,t,artworkCurrent);}
+        if(needsArtwork){const artworkCurrent=()=>alive&&e===epoch&&allowed()&&samePreferences(activePreferences)&&sameTrack(t,track)&&t.start===track?.start&&Boolean(ready());queueArtwork(base,t,artworkCurrent);}
         else{commitActivity(base);publishAfter=0;artState='Artwork disabled';proxyState='Album covers disabled or unavailable';logoState='Disabled';}
       }
     }catch(err){
@@ -656,12 +659,14 @@
     nativeBusy=true;
     const expected=bound(), e=authEpoch;
     const before=frames, prev=injected;
+    let ownerConfirmed=false;
     try {
       const me=await bounded('me',()=>phoenix.discord.me(),AUTH.local);
       if(alive&&e===authEpoch&&expected===bound()&&me?.id!==expected){blockOwner();return;}
       if(!alive || e!==authEpoch || !accountOK() || me?.id!==expected
         || expected!==bound() || (lastOwner && sent!=='clear' && account!==lastOwner)
         || desiredKey()!==wanted) return;
+      ownerConfirmed=true;
       attempts++;
       nativeCalls++;
       lastNativeAt=Date.now();lastNativeTrack=recordingGeneration;lastNativeSucceeded=false;
@@ -681,6 +686,7 @@
         ?'Clear frame observed':injected>prev&&sent===wanted?'Injection observed'
         :'Frame observed but desired activity not injected';
     } catch (_) {
+      if(!ownerConfirmed&&alive&&e===authEpoch&&expected===bound()&&!pending.has('me'))blockOwner();
       nativeState='Native command or owner check failed';
     } finally {
       nativeBusy=false;
@@ -688,6 +694,10 @@
   }
   // Construct an allowlisted report; never sanitize a dump of settings or
   // serialize track data, account IDs, URLs, errors, or listening history.
+  async function showConnectionStatus(){
+    if(!alive)return;
+    await phoenix.ui.showSheet({title:'Connection status',text:['Last.fm: '+pollState,'Credentials configured: '+credentialsReady(cfg()),'Discord owner verified: '+accountOK(),'Sharing authorization: '+authState,'Publication: '+nativeState,'Activity conflict: '+(conflictKind||'None observed'),'Note: injection means an outgoing frame was observed; remote delivery is not confirmed.'].join('\n')});
+  }
   async function previewPresence(){
     if(!alive)return;
     const t={name:'Sample track',artist:'Sample artist',album:'Sample album',trackPath:'/music/Sample%20artist/_/Sample%20track',start:Date.now()};
