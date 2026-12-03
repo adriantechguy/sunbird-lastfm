@@ -15,6 +15,8 @@ The 55% reduction in rapid-conflict native commands does not establish an overal
 
 The final v1.2.1 maintenance release reproduced the same 24-hour default-interval counts (5,760 Last.fm reads, 720 REST identity reads, 2,880 REST privacy reads, 24 artwork proxy requests and 24 native commands) in the native regression suite ([run 47021803285](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47021803285)). The 30-minute adaptive-idle regression counted 32 reads including resumed playback, compared with 120 fixed-interval reads. The maintainer confirmed all 14 live functional checks; this does not establish measured CPU, RAM, battery or network-byte improvements.
 
+The v1.2.2 regression simulation retains the same 24-hour request counts and adaptive-idle counts as v1.2.1. 134 regression groups passed in all six native CI environments ([run 47026862739](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47026862739)). No physical-resource measurements or new live desktop test results are claimed.
+
 ## Actual desktop A/B procedure
 
 1. On each OS, record the exact client, runtime, plugin version/commit, device, power mode, and refresh settings. Close unrelated apps and use the same authorized Last.fm test account and comparable playlists.
