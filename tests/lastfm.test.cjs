@@ -12,6 +12,7 @@ function runtime(opts={}){
  const state={id:ID,restId:ID,privacy:true,status:'online',song:'One',art:img,apiStatus:200,apiBody:null,apiHang:false,nativeHang:false,...opts};
  const p={platform:opts.platform||'windows',settings:{define(x){schema=x;settings=Object.fromEntries(Object.entries(x).filter(([k,v])=>v.type!=='button').map(([k,v])=>[k,v.default]));Object.assign(settings,{username:'test_user',apiKey:key,publish:true,shareProfile:true,trackLink:true,hideWithMusic:false,interval:'15'});Object.assign(settings,opts.settings||{});return settings;}},
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);if(opts.hookFails)throw Error('Hook unavailable');hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
+ storage:{get:k=>opts.pauseStorage?.[k],set:(k,v)=>{if(opts.pauseStorage)opts.pauseStorage[k]=v;}},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
  log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
  fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){if(state.apiHang)return new Promise(resolve=>{resolveApi=resolve;});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':'Album'},image:state.images??[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
@@ -378,6 +379,20 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('strict snowflake validation rejects out-of-range manual and named assets',async()=>{
    let r=runtime({art:'',namedBody:[{name:'music-large',id:'99999999999999999999'},{name:'music-small',id:'00000000000000000000'}],settings:{logoAssetId:'99999999999999999999'}});await r.tick(45);assert.equal(track(r).assets,undefined);r.unload();
+ });
+ await test('publication-specific owner mismatch invalidates cached auth before another outgoing frame',async()=>{
+   let r=runtime();await r.tick(25);r.state.song='Two';let saw=false;
+   r.state.onMe=(n,time)=>{if(!saw&&time%5000!==0&&r.report().includes('Track: Two')){saw=true;return OTHER;}return ID;};
+   for(let i=0;i<40&&!saw;i++)await r.tick(1);assert.ok(saw,'expected publication owner lookup');r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Blocked: signed-in account mismatch or unavailable/);r.state.onMe=null;await r.tick(65);assert.ok(track(r));r.unload();
+ });
+ await test('temporary pause persists as manual pause on reload and never auto-resumes a new session',async()=>{
+   const storage={};let r=runtime({pauseStorage:storage});await r.tick(25);r.press('temporaryPause');await r.tick(10);assert.equal(storage.paused,true);r.unload();r=runtime({pauseStorage:storage});await r.tick(1000);assert.equal(r.count(),0);assert.equal(r.calls.length,0);r.press('resume');await r.tick(45);assert.ok(track(r));r.unload();
+ });
+ await test('sample preview does not echo credentials mistakenly placed in custom heading',async()=>{
+   let r=runtime({settings:{publish:false,format:'custom',customName:key}});r.press('preview');await r.tick(0);assert.match(r.lastSheet(),/contains a credential/);assert.ok(!r.lastSheet().includes(key));assert.equal(r.calls.length,0);r.unload();
+ });
+ await test('conflict probes remain bounded despite rapidly changing tracks',async()=>{
+   let r=runtime({settings:{hideWithMusic:true}});await r.tick(25);r.state.other=[{name:'Other music',type:2,application_id:OTHER}];r.emit();let n=r.count();for(let j=0;j<40;j++){r.state.song='Track '+j;await r.tick(15);}assert.ok(r.count()-n<=10);assert.equal(track(r),undefined);r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
