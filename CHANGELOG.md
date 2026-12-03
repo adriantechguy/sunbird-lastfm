@@ -2,6 +2,16 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 1.2.0 — Preview (2026-12-02)
+
+- Add opt-in generic listening mode, sample-only local preview, connection status and temporary pause (15/30/60 minutes); reload remains paused when the local flag is saved.
+- Guide credential removal without claiming to modify read-only Sunbird secret settings.
+- Immediately invalidate authorization on publication-owner mismatch; tighten unsigned snowflake validation and require manual logo asset membership in the selected application.
+- Bound conflict probes while preserving unrelated activity; use capped retry jitter, least-recently-used cache eviction and periodic expired-entry cleanup.
+- Minimize retained listening/credential references and add aggregate privacy-safe performance diagnostics.
+- Add adversarial tests and an offline credential-pattern screen for current and archived plugin files. No new runtime permissions or dependencies.
+- 110 mocked regression groups passed in adapted V8. Live v1.2.0 testing and final native CI verification are outstanding.
+
 ## 1.1.0 — Preview (2026-12-02)
 
 - Add opt-in adaptive idle polling; preserve selected active interval and independent privacy checks.
@@ -10,7 +20,7 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Add independent album-cover opt-out and explicit local privacy-safe diagnostic export.
 - Clear cached listening state on privacy loss, pause and clock discontinuity; block polling after observed Invisible/offline status. Use opaque publication generations and handle concurrent owner checks.
 - Reduce idle scheduler iterations; retain approximate elapsed timer and simplify Sunbird description without removing license notices.
-- 96 mocked regression groups passed in adapted V8; native CI and live validation unverified. No CPU/battery measurements.
+- 96 regression groups passed in native Node 22/24 on Windows, macOS and Ubuntu; maintainer reported the preview working. No CPU/battery measurements.
 
 ## 1.0.1 — Stable (2026-12-02)
 
