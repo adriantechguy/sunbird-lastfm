@@ -2,7 +2,7 @@
 
 Show your currently playing Last.fm track on Discord using [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**v1.2.1 — maintenance preview** · Stable: v1.2.0 · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
+**v1.2.1 — stable** · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
 
 > [!WARNING]
 > Unofficial, vibe-coded and unaudited. Developed primarily with ChatGPT, reviewed with ChatGPT and Claude, and tested by the maintainer. Discord prohibits client modifications in its [platform manipulation policy](https://discord.com/safety/platform-manipulation-policy-explainer). This plugin requires a modified client and undocumented Discord endpoints; use may result in account or application enforcement. [Discord terms](https://discord.com/terms). No platform approval is claimed.
@@ -11,23 +11,15 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 
 ## Installation
 
-**Maintenance preview (live desktop validation required):** pause and clear the old plugin, verify the activity is gone, then install only this pinned candidate. Do not run both versions together.
+Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
 ```text
 https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c43822b7e2367d6836660a451020af8af9d4ba79/lastfm-rich-presence.js
 ```
 
-Preview SHA-256: `853a75fe8b03da4fa22a9fb910cd1cc3a3511cfd44bfedc107f6382b4c37da98`. The stable installation instructions below remain v1.2.0.
+[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/c43822b7e2367d6836660a451020af8af9d4ba79/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Previous stable v1.2.0](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/2700afebbb869157fa9e8a83421f57b7b17777f8/lastfm-rich-presence.js)
 
-Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
-
-```text
-https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/2700afebbb869157fa9e8a83421f57b7b17777f8/lastfm-rich-presence.js
-```
-
-[Review pinned source](https://github.com/adriantechguy/sunbird-lastfm/blob/2700afebbb869157fa9e8a83421f57b7b17777f8/lastfm-rich-presence.js) · [Verify SHA-256 / roll back](RELEASES.md#verify-before-installing) · [Previous stable v1.0.1](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c3a140f0a9034c083e3a6fc36ec6d31c9438727f/lastfm-rich-presence.js)
-
-SHA-256: `ae65911366dceda7f2d6316a7213a5c2c102b3b4e876778888c17faf389cf6ce`.
+SHA-256: `853a75fe8b03da4fa22a9fb910cd1cc3a3511cfd44bfedc107f6382b4c37da98`.
 
 A commit pin prevents later branch changes from altering the file; the installer does not enforce its checksum. You can also import a verified local file. Never put credentials in an install URL.
 
@@ -45,7 +37,7 @@ A commit pin prevents later branch changes from altering the file; the installer
 
 ## Settings
 
-| Setting | v1.2.0 defaults |
+| Setting | v1.2.1 defaults |
 | --- | --- |
 | Publish / profile sharing / descriptive track button | Off |
 | Clickable metadata / listening status / elapsed timer | On |
@@ -58,14 +50,14 @@ A commit pin prevents later branch changes from altering the file; the installer
 
 Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, including legacy 16, fall back to 15). Optional adaptive idle polling raises the interval to at least 30s after 1 minute idle, 60s after 5 minutes and 120s after 15 minutes. It never shortens your selected interval; detecting resumed music may take longer. Privacy checks and clearing are independent of polling. Settings are ordered by setup, publishing, appearance and advanced controls. Custom headings support `{title}`, `{artist}` and `{album}`.
 
-**Custom Discord application:** Enter your public Application ID from the [Developer Portal](https://discord.com/developers/applications), or leave it blank for the maintainer-owned default. Clear old presence, reload and resume. No token or client secret required. For the logo fallback, upload an authorized image to the selected application's Rich Presence Art Assets as `music-large` (optional `music-small`). Existing `lastfm-large`, `lastfm-small`, `lastfm` or `logo` assets are also recognized. If automatic discovery fails, enter that application's numeric logo asset ID in **Logo asset ID (optional)**. An application ID is not an asset ID. In v1.2.0 a manual asset must appear in the selected application's returned list; when verification is unavailable the plugin uses validated fallback assets or text. [Details](SECURITY.md#maintainer-application-assets).
+**Custom Discord application:** Enter your public Application ID from the [Developer Portal](https://discord.com/developers/applications), or leave it blank for the maintainer-owned default. Clear old presence, reload and resume. No token or client secret required. For the logo fallback, upload an authorized image to the selected application's Rich Presence Art Assets as `music-large` (optional `music-small`). Existing `lastfm-large`, `lastfm-small`, `lastfm` or `logo` assets are also recognized. If automatic discovery fails, enter that application's numeric logo asset ID in **Logo asset ID (optional)**. An application ID is not an asset ID. A manual asset must appear in the selected application's returned list; when verification is unavailable the plugin uses validated fallback assets or text. [Details](SECURITY.md#maintainer-application-assets).
 
-### Additional v1.2.0 controls
+### Additional publishing and diagnostic controls
 
 | Control | Behavior |
 | --- | --- |
 | Generic listening privacy mode | Off by default; shares only a generic indicator and Last.fm homepage link; no cover, track details, profile or timer. |
-| Temporary pause duration / Pause temporarily | 15, 30 or 60 minutes; explicit resume after reload; fresh authorization before resuming. |
+| Temporary pause duration / Pause temporarily | 15, 30 or 60 minutes; explicit resume after reload or detected clock discontinuity; fresh authorization before resuming. |
 | Preview presence (sample) | Local text preview with fictional data, no API request or artwork fetch. |
 | Connection status | Local, separate status of credentials, Last.fm, account verification and publication. |
 | Remove credentials (guided) | Pauses, clears caches and guides manual removal; secret settings are read-only to plugins. |
@@ -73,7 +65,7 @@ Available intervals: **15, 30, 45, 60, 90, 120 seconds** (unsupported values, in
 
 ## Compatibility & troubleshooting
 
-Windows and macOS: the maintainer completed all ten live validation checks for the pinned v1.2.0 candidate on December 2, 2026, including artwork, timer transitions, Invisible status, generic privacy mode, temporary pause/resume and scrobbling. Reported timer deviation was approximately 1–3 seconds in their testing; not a general accuracy guarantee. Linux desktop code is present but not live-tested; iOS/Android publishing is unsupported.
+Windows and macOS: the maintainer confirmed all 14 live validation checks for the final pinned v1.2.1 build on December 2, 2026, including artwork, logo, timer transitions, Invisible status, generic privacy mode, temporary pause, adaptive polling, activity conflicts, safe diagnostics, scrobbling, and recovery after interruption. The earlier v1.2.0 tests reported approximately 1–3 seconds of timer deviation; not a general accuracy guarantee. Linux desktop code is present but not live-tested; iOS/Android publishing is unsupported.
 
 If activity is missing, check Last.fm key access, now-playing status, Discord sharing/Invisible status, pause and activity conflicts. Missing artwork falls back to an authorized application asset; if none is configured, Discord may show a generic placeholder. Check the Logo line in Diagnostics. Fully quit and restart Discord/Phoenix if newly uploaded assets do not appear. If a native operation stalls, reconnect or reload and verify clearing.
 
@@ -85,12 +77,11 @@ Album covers are included by default and their validated URLs may be sent to Dis
 
 ## Development
 
-v1.2.1 is a maintenance-only candidate: immediate listening-cache purging and local-display freshness checks, fail-closed malformed gateway frames and owner timeouts, strict boolean handling, stale callback guards, conservative temporary-pause recovery after clock jumps, and expanded source credential screening. The elapsed estimation algorithm, controls and permissions are unchanged. 129 regression groups passed in native CI ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47021803285)); live desktop validation remains outstanding. The final follow-up prevents obsolete artwork jobs from refilling a purged cache and masks artwork classifications in generic privacy mode, including silent settings edits. No major architectural rewrite.
-
+v1.2.1 is the stable maintenance release: immediate listening-cache purging and local-display freshness checks, fail-closed malformed gateway frames and owner timeouts, strict boolean handling, stale callback guards, conservative temporary-pause recovery after clock jumps, and expanded source credential screening. The elapsed estimation algorithm, controls and permissions are unchanged. 129 regression groups passed in native CI ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47021803285)); the maintainer completed all 14 live checks. The promoted runtime is byte-identical to the tested source. The final follow-up prevents obsolete artwork jobs from refilling a purged cache and masks artwork classifications in generic privacy mode, including silent settings edits. No major architectural rewrite.
 
 v1.1.0 passed 96 regression groups on all six Windows/macOS/Ubuntu Node 22/24 CI jobs ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47015280105)); the maintainer reported that the preview works. v1.2.0 adds optional generic listening privacy mode, temporary pause, sample preview, connection status, guided credential removal, conflict throttling, stricter owner and logo validation, LRU and expiry cleanup, and a source credential screen. **118 regression groups passed on all six native CI environments** ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47018234269)). The maintainer completed all ten live checks. Stable promotion preserves the exact tested JavaScript bytes. The elapsed timer estimates short observed transitions (up to 30 seconds between successful polls), preserves timing through album metadata corrections, and resets after authorization loss or long interruptions. It cannot detect exact playback position, pauses, seeks or uninterrupted repeats. No extra API requests. See [benchmarking](BENCHMARKING.md).
 
-v1.0.1 is a version-only patch of v1.0.0, which promotes the desktop-tested v0.4.4 implementation. The experimental playback timer is excluded. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **83 mocked regression groups passed in an adapted V8 harness**; native Node.js and CI remain unverified. The version-bumped artifact has not been separately live-tested.
+Historically, v1.0.1 was a version-only patch of v1.0.0, which promotes the desktop-tested v0.4.4 implementation. The experimental playback timer is excluded. It adds stricter privacy, error handling, attribution, configurable polling and cached activity reuse. **83 mocked regression groups passed in an adapted V8 harness**; native Node.js and CI remain unverified. The version-bumped artifact has not been separately live-tested.
 
 ```sh
 node tests/source-secrets.cjs
