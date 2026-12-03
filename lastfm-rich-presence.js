@@ -39,7 +39,8 @@
   let track=null, activity=null, checked=0, sent='clear', activePreferences=null;
   let activityKey='clear', builtAt=0, builds=0;
   let idleSince=0, lastSuccessAt=0, artWanted=null, artBusy=false, publishAfter=0;
-  let lastNativeAt=0, lastNativeTrack='', lastNativeSucceeded=false, gatewayHidden=false;
+  let lastNativeAt=0, lastNativeTrack=0, lastNativeSucceeded=false, gatewayHidden=false;
+  let recordingGeneration=0, activityGeneration=0, lastClock=Date.now();
   let loopTicks=0;
   let attemptKey='', attempts=0, nextSend=0, lastNativeWasClear=false;
   let frames=0, injected=0, nativeCalls=0, polls=0;
@@ -499,13 +500,21 @@
     if(containsKey(a,c.key))throw Error('Unexpected credential in activity');
     return a;
   }
-  function commitActivity(next){activity=next;activityKey=next?JSON.stringify(next):'clear';}
-  const recordingKey=t=>t?JSON.stringify([t.name,t.artist,t.album,t.trackPath,t.start]):'';
+  function commitActivity(next){
+    // Publication markers are opaque generations, not serialized listening history.
+    const unchanged=next&&activity&&JSON.stringify(next)===JSON.stringify(activity);
+    if(!unchanged)activityKey=next?'activity-'+(++activityGeneration):'clear';
+    activity=next;
+  }
+  const sameRecording=(a,b)=>Boolean(a&&b&&a.name===b.name&&a.artist===b.artist&&a.album===b.album&&a.trackPath===b.trackPath&&a.start===b.start);
   // At most one enrichment worker and one latest queued request. The polling
   // and privacy loops never await artwork; stale results cannot be committed.
   function queueArtwork(base,t,c,current){
     artWanted={base,t,c,current};
-    if(artBusy)return;
+    pumpArtwork();
+  }
+  function pumpArtwork(){
+    if(artBusy||!alive||!artWanted)return;
     artBusy=true;
     void(async()=>{
       while(alive&&artWanted){
@@ -516,7 +525,7 @@
           if(next&&job.current()){commitActivity(next);publishAfter=0;}
         }catch(_){if(job.current()){artState='Artwork unavailable';publishAfter=0;}}
       }
-    })().catch(()=>{}).finally(()=>{artBusy=false;});
+    })().catch(()=>{}).finally(()=>{artBusy=false;if(alive&&artWanted)pumpArtwork();});
   }
   async function poll(){
     const snapshot=preferences(),c=cfg(),e=epoch;
@@ -546,6 +555,7 @@
       lastSuccessAt=Date.now();
       if(!t){commitActivity(null);track=null;checked=0;artWanted=null;publishAfter=0;if(!idleSince)idleSince=Date.now();due=Date.now()+pollInterval();pollState='Nothing currently playing';failures=0;return;}
       idleSince=0;
+      if(!sameRecording(t,track))recordingGeneration++;
       const changed=!activity||!sameTrack(t,track);
       const rebuild=changed||Date.now()-builtAt>=ACTIVITY_RECHECK_MS;
       track=t;activePreferences=snapshot;checked=Date.now();failures=0;pollState='Now playing found';
@@ -568,6 +578,7 @@
   }
   if(desktop&&typeof phoenix.gateway?.onSend==='function'){
     try{removeHook=phoenix.gateway.onSend(3,p=>{
+      observeClock();
       frames++;if(!p||!Array.isArray(p.activities)){hookState='Unsupported frame';return;}
       if(['invisible','offline'].includes(p.status)&&!gatewayHidden){gatewayHidden=true;invalidatePrivacy();authState='Blocked: invisible or offline gateway status';}
       else if(gatewayHidden&&['online','idle','dnd'].includes(p.status)){gatewayHidden=false;invalidatePrivacy();}
@@ -593,7 +604,7 @@
     const urgentClear=wanted==='clear' && sent!=='clear' && !lastNativeWasClear;
     // Faster updates only after an observed successful native injection, for
     // distinct tracks. Artwork-only changes and failed retries keep 30s pacing.
-    const fastChange=lastNativeSucceeded&&wanted!=='clear'&&sent!=='clear'&&recordingKey(track)!==lastNativeTrack&&Date.now()-lastNativeAt>=15000;
+    const fastChange=lastNativeSucceeded&&wanted!=='clear'&&sent!=='clear'&&recordingGeneration!==lastNativeTrack&&Date.now()-lastNativeAt>=15000;
     if((Date.now()<nextSend&&!urgentClear&&!fastChange) || wanted===sent || (wanted!=='clear'&&Date.now()<publishAfter)) return;
     if(attempts>=3) {
       if(Date.now()<nextSend+270000) return;
@@ -613,7 +624,7 @@
         || desiredKey()!==wanted) return;
       attempts++;
       nativeCalls++;
-      lastNativeAt=Date.now();lastNativeTrack=recordingKey(track);lastNativeSucceeded=false;
+      lastNativeAt=Date.now();lastNativeTrack=recordingGeneration;lastNativeSucceeded=false;
       nextSend=Date.now()+30000;
       lastNativeWasClear=wanted==='clear';
       nativeState='Calling publish_presence';
@@ -640,7 +651,7 @@
   function safeDiagnosticText(){
     const age=lastSuccessAt&&Date.now()>=lastSuccessAt?Date.now()-lastSuccessAt:null;
     const ageBand=age===null?'Not available':age<60000?'Under 1 minute':age<300000?'1–5 minutes':'Over 5 minutes';
-    const retry=Date.now()<Math.max(rateUntil.get('api')||0,due)&&failures>0?'Backoff active':'No error backoff';
+    const retry=Date.now()<(rateUntil.get('api')||0)||(failures>0&&Date.now()<due)?'Backoff active':'No error backoff';
     const platform=['windows','macos','linux','ios','android'].includes(phoenix.platform)?phoenix.platform:'unknown';
     return ['Last.fm Rich Presence 1.1.0','Platform: '+platform,'Status: '+pollState,'Last successful refresh: '+ageBand,'Retry: '+retry,'Artwork: '+artState,'Proxy: '+proxyState,'Logo: '+logoState,'Native: '+nativeState,'Privacy: '+authState,'Publishing enabled: '+(s.publish===true),'Paused: '+paused,'Adaptive polling: '+(s.adaptivePolling===true),'Album covers: '+(s.shareArtwork===true)].join('\n');
   }
@@ -665,6 +676,18 @@
     if(needsClear&&canClear){try{Promise.resolve(phoenix.discord.command('publish_presence',{})).catch(()=>{});}catch(_){}}
     if(needsClear)phoenix.log.warn('Last.fm unloaded; verify remote activity cleared');
   });
+  // Detect sleep/wake gaps and backwards wall-clock changes independently of
+  // configured refresh intervals. Never reuse stale authorization or metadata.
+  function observeClock(){
+    const now=Date.now(),gap=now-lastClock;
+    if(gap<0){
+      // Preserve remaining rate-limit and native cooldown durations on rollback.
+      for(const [lane,until] of rateUntil)rateUntil.set(lane,now+Math.max(0,until-lastClock));
+      nextSend=now+Math.max(0,nextSend-lastClock);lastNativeSucceeded=false;
+    }
+    lastClock=now;
+    if(gap<0||gap>AUTH.ownerTTL){invalidateAuth();lastNativeSucceeded=false;}
+  }
   // A task exception must not permanently stop its loop. Use capped backoff;
   // if the host's sleep primitive itself fails, stop instead of spinning.
   function runLoop(task,onError,nextDelay) {
@@ -674,6 +697,7 @@
         let delay=1000;
         try {
           loopTicks++;
+          observeClock();
           await task();
           failures=0;
           delay=Math.max(1000,Math.min(5000,nextDelay()));
