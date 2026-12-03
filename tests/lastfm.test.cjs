@@ -330,7 +330,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('safe diagnostic export excludes credentials, identifiers, URLs and listening metadata',async()=>{
    for(const opts of [{song:'PRIVATE_TRACK_MARKER'},{song:'PRIVATE_TRACK_MARKER',noCopy:true}]){let r=runtime(opts);await r.tick(25);let calls=r.calls.length;r.press('copyDiagnostics');await r.tick(0);let report=opts.noCopy?r.report():r.copied.at(-1);
    if(opts.noCopy){r.press('copyDiagnostics');await r.tick(0);report=r.lastSheet();}
-   assert.match(report,/Last.fm Rich Presence 1\.2\.1/);assert.match(report,/Privacy:/);for(const privateValue of [key,'test_user','PRIVATE_TRACK_MARKER','Artist',ID,APP,OTHER,'https://','http://'])assert.ok(!report.includes(privateValue));assert.equal(r.calls.length,calls);r.unload();}
+   assert.match(report,/Last.fm Rich Presence 1\.2\.2/);assert.match(report,/Privacy:/);for(const privateValue of [key,'test_user','PRIVATE_TRACK_MARKER','Artist',ID,APP,OTHER,'https://','http://'])assert.ok(!report.includes(privateValue));assert.equal(r.calls.length,calls);r.unload();}
  });
  await test('observed invisible status blocks polling even when REST privacy is stale',async()=>{
    let r=runtime({settingsResponse:{show_current_game:true,status:'online'}});await r.tick(25);r.state.status='invisible';r.emit();let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(90);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);assert.equal(track(r),undefined);r.state.status='online';r.emit();await r.tick(45);assert.ok(track(r));r.unload();
@@ -475,6 +475,21 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('generic mode never classifies artwork in local diagnostics including silent setting changes',async()=>{
    for(const art of [img,'','https://invalid.example/image.png']){let r=runtime({art,settings:{privacyMode:true}});await r.tick(25);r.emit();assert.equal(track(r).details,'Listening to music');assert.match(r.report(),/API images: Hidden by privacy mode/);assert.equal(r.calls.filter(x=>typeof x==='object'||typeof x==='string'&&x.includes('/assets')).length,0);r.unload();}
    let r=runtime();await r.tick(25);assert.match(r.report(),/API images: accepted/);r.settings.privacyMode=true;assert.match(r.report(),/API images: Hidden by privacy mode/);assert.match(r.report(),/Artwork: Artwork disabled/);assert.match(r.report(),/Proxy: Hidden by privacy mode/);assert.match(r.report(),/Logo: Disabled/);r.press('copyDiagnostics');await r.tick(0);assert.match(r.copied.at(-1),/Proxy: Hidden by privacy mode/);assert.ok(!r.copied.at(-1).includes('Actual cover resolved'));r.emit();assert.equal(track(r),undefined);r.unload();
+ });
+ await test('credential changes cancel temporary resume and require explicit manual resume',async()=>{
+   for(const [setting,value] of [['username','another_synthetic_user'],['apiKey','b'.repeat(32)]]){let r=runtime();await r.tick(25);r.press('temporaryPause');await r.tick(30);r.set(setting,value);let n=r.apiTimes.length;await r.tick(920);r.emit();assert.equal(track(r),undefined);assert.equal(r.apiTimes.length,n);assert.match(r.report(),/Paused: true/);r.press('copyDiagnostics');await r.tick(0);assert.match(r.copied.at(-1),/Temporary pause: false/);r.press('resume');await r.tick(50);r.emit();assert.ok(track(r));r.unload();}
+ });
+ await test('silent publication disable and re-enable or credential edits cancel temporary resume',async()=>{
+   for(const [setting,value] of [['publish',false],['username','another_synthetic_user'],['apiKey','b'.repeat(32)],['privacyMode',true]]){let r=runtime();await r.tick(25);r.press('temporaryPause');await r.tick(30);const original=r.settings[setting];r.settings[setting]=value;await r.tick(15);r.settings[setting]=original;let n=r.apiTimes.length;await r.tick(920);r.emit();assert.equal(track(r),undefined);assert.equal(r.apiTimes.length,n);assert.match(r.report(),/Paused: true/);r.unload();}
+ });
+ await test('temporary pause cancels on session reset, application or privacy preference change',async()=>{
+   for(const kind of ['ready','application','privacy']){let r=runtime();await r.tick(25);r.press('temporaryPause');await r.tick(10);if(kind==='ready')r.event('ready');else if(kind==='application')r.set('applicationId',OTHER);else r.set('privacyMode',true);await r.tick(950);r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Paused: true/);r.unload();}
+ });
+ await test('cosmetic changes preserve timer only after a fresh matching track observation',async()=>{
+   let r=runtime();await r.tick(95);r.emit();const start=track(r).timestamps.start;r.set('showLogo',false);r.set('format','artist');r.emit();assert.equal(track(r),undefined);await r.tick(45);r.emit();assert.equal(track(r).timestamps.start,start);assert.equal(track(r).name,'Artist');r.settings.display='track';await r.tick(45);r.emit();assert.equal(track(r).timestamps.start,start);r.unload();
+ });
+ await test('cosmetic timer seed cannot survive a changed song, privacy loss or credentials change',async()=>{
+   for(const kind of ['song','privacy','credential','outage','silent-credential']){let r=runtime();await r.tick(95);r.emit();const start=track(r).timestamps.start;r.set('showLogo',false);if(kind==='song')r.state.song='Different';if(kind==='privacy'){r.state.status='invisible';r.emit();await r.tick(30);r.state.status='online';r.emit();}if(kind==='credential')r.set('username','another_synthetic_user');if(kind==='silent-credential')r.settings.username='another_synthetic_user';if(kind==='outage'){r.state.apiStatus=503;await r.tick(20);r.state.apiStatus=200;}await r.tick(100);r.emit();assert.ok(track(r).timestamps.start>start);r.unload();}
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
