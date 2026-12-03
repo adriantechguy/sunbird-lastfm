@@ -14,14 +14,14 @@ function runtime(opts={}){
  gateway:{ready:'ready',userUpdate:'user',userSettingsUpdate:'settings',onSend(op,fn){assert.equal(op,3);if(opts.hookFails)throw Error('Hook unavailable');hook=fn;return ()=>{hook=undefined;};}},on(sig,fn){handlers[sig]=fn;if(opts.eventRemovers)return ()=>{delete handlers[sig];if(opts.removerThrows)throw Error('cleanup failed');};},onUnload(fn){unload=fn;},
  storage:{get:k=>opts.pauseStorage?.[k],set:(k,v)=>{if(opts.pauseStorage)opts.pauseStorage[k]=v;}},
  sleep(ms){return new Promise(resolve=>waiters.push({at:time+ms,resolve}));},
- log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(){return ()=>{};}},
+ log:{warn(x){logs.push(x);}},ui:{toast(x){toasts.push(x);},showSheet(x){lastReport=x.text;return Promise.resolve();},openUrl:opts.noOpen?undefined:url=>{if(opts.openFails)throw Error('Open failed');opened.push(url);},copy:opts.noCopy?undefined:url=>{copied.push(url);}},commands:{register(command){state.localCommand=command.execute;return ()=>{};}},
  fetch:async url=>{calls.push(url);if(url.startsWith('https://ws.audioscrobbler.com/')){apiTimes.push(time);if(state.apiHang)return new Promise(resolve=>{resolveApi=resolve;});if(state.apiThrows)throw Error('Failed request: '+url);if(state.apiBodyHang)return {status:state.apiStatus,ok:false,text:()=>new Promise(()=>{})};return response(state.apiBody??{recenttracks:{track:state.song?[{name:state.song,artist:{'#text':'Artist'},album:{'#text':state.album??'Album'},image:state.images??[{size:'large','#text':state.art}],'@attr':{nowplaying:'true'}}]:[]}},state.apiStatus);}
  if(/^https:\/\/discord\.com\/api\/v10\/oauth2\/applications\/[0-9]{17,20}\/assets$/.test(url))return response(state.namedBody??[{name:'music-large',id:ID},{name:'music-small',id:OTHER}],state.namedStatus||200);throw Error('Unexpected URL');},
- discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id:typeof state.onMe==='function'?state.onMe(meCount,time):state.id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings'){if(state.meHangAfterSettings)state.meHang=true;return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);}throw Error('Unexpected GET');},
+ discord:{me:async()=>{meCount++;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});const id=typeof state.onMe==='function'?state.onMe(meCount,time):state.id;if(state.meHang)return new Promise(resolve=>{resolveMe=resolve;});return {id};},get:async url=>{calls.push(url);if(url==='/users/@me')return response({id:state.restId});if(url==='/users/@me/settings'){if(state.meHangAfterSettings)state.meHang=true;return response(state.settingsResponse??{show_current_game:state.privacy,status:state.status},state.settingsStatus||200);}throw Error('Unexpected GET');},
  post:async(url,body)=>{calls.push({url,body});if(state.proxyHang)return new Promise(resolve=>{resolveProxy=()=>resolve(response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]));});if(state.proxyStatus)return response({retry_after:120},state.proxyStatus);if(state.rejectArt===body.urls[0])return response([]);return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
  command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;nativeTimes.push(time);if(state.noFrame)return null;if(state.nativeHang)return new Promise(()=>{});return emit();}}
  };
- function emit(){let original={status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(JSON.parse(JSON.stringify(output)));return null;}
+ function emit(payload){let original=arguments.length?payload:{status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(output===undefined?null:JSON.parse(JSON.stringify(output)));return null;}
  const context=vm.createContext({phoenix:p,Date:class extends Date{static now(){return time;}}});
  vm.runInContext(src,context);
  async function flush(){for(let j=0;j<48;j++)await Promise.resolve();}
@@ -330,7 +330,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  await test('safe diagnostic export excludes credentials, identifiers, URLs and listening metadata',async()=>{
    for(const opts of [{song:'PRIVATE_TRACK_MARKER'},{song:'PRIVATE_TRACK_MARKER',noCopy:true}]){let r=runtime(opts);await r.tick(25);let calls=r.calls.length;r.press('copyDiagnostics');await r.tick(0);let report=opts.noCopy?r.report():r.copied.at(-1);
    if(opts.noCopy){r.press('copyDiagnostics');await r.tick(0);report=r.lastSheet();}
-   assert.match(report,/Last.fm Rich Presence 1\.2\.0/);assert.match(report,/Privacy:/);for(const privateValue of [key,'test_user','PRIVATE_TRACK_MARKER','Artist',ID,APP,OTHER,'https://','http://'])assert.ok(!report.includes(privateValue));assert.equal(r.calls.length,calls);r.unload();}
+   assert.match(report,/Last.fm Rich Presence 1\.2\.1/);assert.match(report,/Privacy:/);for(const privateValue of [key,'test_user','PRIVATE_TRACK_MARKER','Artist',ID,APP,OTHER,'https://','http://'])assert.ok(!report.includes(privateValue));assert.equal(r.calls.length,calls);r.unload();}
  });
  await test('observed invisible status blocks polling even when REST privacy is stale',async()=>{
    let r=runtime({settingsResponse:{show_current_game:true,status:'online'}});await r.tick(25);r.state.status='invisible';r.emit();let n=r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;await r.tick(90);assert.equal(r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length,n);assert.equal(track(r),undefined);r.state.status='online';r.emit();await r.tick(45);assert.ok(track(r));r.unload();
@@ -420,6 +420,54 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('timer estimate does not change the Last.fm polling frequency',async()=>{
    let r=runtime();await r.tick(25);let n=r.apiTimes.length;await r.tick(300);assert.equal(r.apiTimes.length-n,20);r.unload();
+ });
+ await test('generic mode change immediately purges track metadata from diagnostics and local command',async()=>{
+   let r=runtime({song:'SYNTHETIC_PRIVATE_TRACK'});await r.tick(25);assert.ok(r.report().includes('SYNTHETIC_PRIVATE_TRACK'));r.set('privacyMode',true);assert.ok(!r.report().includes('SYNTHETIC_PRIVATE_TRACK'));r.state.localCommand();assert.ok(!r.toasts.at(-1).includes('SYNTHETIC_PRIVATE_TRACK'));r.emit();assert.equal(track(r),undefined);await r.tick(45);r.emit();assert.equal(track(r).details,'Listening to music');r.unload();
+ });
+ await test('silent privacy and credential edits cannot leak stale track through local displays',async()=>{
+   let r=runtime({song:'SYNTHETIC_PRIVATE_TRACK'});await r.tick(25);r.settings.privacyMode=true;assert.ok(!r.report().includes('SYNTHETIC_PRIVATE_TRACK'));r.state.localCommand();assert.ok(!r.toasts.at(-1).includes('SYNTHETIC_PRIVATE_TRACK'));r.settings.privacyMode=false;r.settings.apiKey='';assert.ok(!r.report().includes('SYNTHETIC_PRIVATE_TRACK'));r.emit();assert.equal(track(r),undefined);r.unload();
+ });
+ await test('unknown or malformed gateway frames block Last.fm polls until valid visible frame',async()=>{
+   for(const bad of [{status:'unknown',activities:[]},{status:'invisible'},{status:'online',activities:null},null,{}]){
+    let r=runtime({settingsResponse:{show_current_game:true,status:'online'}});await r.tick(25);assert.ok(track(r));r.emit(bad);const n=r.apiTimes.length;await r.tick(75);assert.equal(r.apiTimes.length,n);assert.match(r.report(),/Blocked/);r.emit({status:'online',activities:[]});await r.tick(50);r.emit();assert.ok(track(r));r.unload();
+   }
+ });
+ await test('publication owner timeout revokes cached authorization immediately and waits for lane settlement',async()=>{
+   let r=runtime();await r.tick(25);r.state.song='Two';let saw=false;
+   r.state.onMe=(n,time)=>{if(!saw&&time%5000!==0&&r.report().includes('Track: Two')){saw=true;r.state.meHang=true;}return ID;};
+   // Make the targeted publication lookup itself hang rather than the next lookup.
+   for(let i=0;i<40&&!saw;i++)await r.tick(1);assert.ok(saw);await r.tick(10);r.emit();assert.equal(track(r),undefined);let n=r.meCount();await r.tick(25);assert.equal(r.meCount(),n);r.releaseMe();await r.tick(75);r.emit();assert.ok(track(r));r.unload();
+ });
+ await test('late artwork timeout cannot repopulate diagnostic state after privacy loss',async()=>{
+   let r=runtime({proxyHang:true});await r.tick(6);r.set('privacyMode',true);r.releaseProxy();await r.tick(45);r.emit();assert.equal(track(r).details,'Listening to music');assert.match(r.report(),/Artwork: Artwork disabled/);assert.ok(!r.report().includes('Proxy: Resolved'));r.unload();
+ });
+ await test('malformed boolean options default to privacy and reject truthy string publication',async()=>{
+   let r=runtime({settings:{publish:'true'}});await r.tick(45);assert.equal(r.calls.length,0);assert.equal(r.count(),0);r.unload();
+   r=runtime({settings:{privacyMode:'false',clickable:'true',shareProfile:'true',elapsed:'true',showLogo:'true'}});await r.tick(45);r.emit();assert.equal(track(r).details,'Listening to music');assert.equal(track(r).timestamps,undefined);assert.equal(track(r).assets,undefined);assert.ok(!JSON.stringify(track(r)).includes('test_user'));r.unload();
+   r=runtime({settings:{privacyMode:false,clickable:'true',trackLink:'true',listening:'true',shareProfile:'true'}});await r.tick(45);r.emit();assert.equal(track(r).details_url,undefined);assert.equal(track(r).type,0);assert.deepEqual(track(r).buttons,['Last.fm']);r.unload();
+ });
+ await test('temporary pause remains manual after forward or backward clock discontinuity',async()=>{
+   for(const gap of [3600,-300]){let r=runtime();await r.tick(25);r.press('temporaryPause');await r.tick(10);r.jump(gap);r.emit();await r.tick(1000);r.emit();assert.equal(track(r),undefined);assert.match(r.report(),/Paused: true/);r.press('resume');await r.tick(50);r.emit();assert.ok(track(r));r.unload();}
+ });
+ await test('unload guards retained commands and callbacks and ignores late responses',async()=>{
+   let r=runtime({proxyHang:true});await r.tick(6);r.unload();let n=r.calls.length,toast=r.toasts.length;r.state.localCommand();r.press('resume');r.press('stop');r.press('diagnostics');r.releaseProxy();await r.tick(60);assert.equal(r.calls.length,n);assert.equal(r.toasts.length,toast);r.emit();assert.equal(track(r),undefined);
+ });
+ await test('deterministic mixed malformed responses and settings preserve publication invariants',async()=>{
+   let r=runtime();let seed=317;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+   const badBodies=[null,{},[],{recenttracks:{track:null}},{recenttracks:{track:[null,1,{name:'x','@attr':{nowplaying:'true'}}]}}];
+   for(let i=0;i<32;i++){
+    const v=random()%8;
+    r.state.apiBody=v===0?badBodies[random()%badBodies.length]:null;
+    r.state.privacy=v!==1;r.state.status=v===2?'invisible':v===3?'unknown':'online';
+    r.settings.privacyMode=v===4?'false':v===5;
+    r.settings.publish=v===6?'true':true;
+    r.event('settings');r.emit();await r.tick(45);r.emit();
+    const a=track(r);
+    if(!r.state.privacy||r.state.status!=='online'||r.settings.publish!==true)assert.equal(a,undefined);
+    if(a&&r.settings.privacyMode!==false){assert.equal(a.details,'Listening to music');assert.equal(a.timestamps,undefined);assert.equal(a.assets,undefined);}
+    assert.ok(!JSON.stringify(r.last()).includes(key));
+   }
+   r.unload();
  });
  console.log(`${checks.length} test groups passed`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
