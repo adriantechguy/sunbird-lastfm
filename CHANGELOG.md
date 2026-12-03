@@ -2,6 +2,13 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 1.2.2 — Maintenance release (2026-12-02)
+
+- Cancel automatic temporary-pause resume after observed settings changes, including silent edits, or account/session invalidation. Retain manual pause and require explicit enable/resume with fresh authorization. Unobservable edits that revert between checks cannot be detected.
+- Preserve elapsed timing across selected cosmetic changes only when a fresh, authorized observation confirms the same artist/title within the polling window. Purge or expire the timing seed on sensitive changes, outage, pause or privacy loss. No new API methods, permissions, persistent data or dependencies.
+- Correct outdated cover-sharing and manual asset verification documentation; archive the exact v1.2.1 stable source and update the pinned privacy policy.
+- Add five targeted regression groups. 134 regression groups passed in all six native CI environments ([run 47026862739](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47026862739)). Promoted at the maintainer's request; live validation of the new patch is not yet reported.
+
 ## 1.2.1 — Stable maintenance release (2026-12-02)
 
 - Purge listening state immediately on settings changes and suppress stale track information in local diagnostics and commands, including silent edits.
