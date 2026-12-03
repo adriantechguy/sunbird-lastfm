@@ -21,7 +21,7 @@ function runtime(opts={}){
  post:async(url,body)=>{calls.push({url,body});if(state.proxyHang)return new Promise(resolve=>{resolveProxy=()=>resolve(response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]));});if(state.proxyStatus)return response({retry_after:120},state.proxyStatus);if(state.rejectArt===body.urls[0])return response([]);return response([{url:body.urls[0],external_asset_path:'external/abc/https/'+body.urls[0].slice(8)}]);},
  command:async(name,args)=>{assert.equal(name,'publish_presence');nativeCount++;nativeTimes.push(time);if(state.noFrame)return null;if(state.nativeHang)return new Promise(()=>{});return emit();}}
  };
- function emit(payload){let original=arguments.length?payload:{status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(output===undefined?null:JSON.parse(JSON.stringify(output)));return null;}
+ function emit(payload){let original=arguments.length?payload:Object.hasOwn(state,'frameOverride')?state.frameOverride:{status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(output===undefined?null:JSON.parse(JSON.stringify(output)));return null;}
  const context=vm.createContext({phoenix:p,Date:class extends Date{static now(){return time;}}});
  vm.runInContext(src,context);
  async function flush(){for(let j=0;j<48;j++)await Promise.resolve();}
@@ -429,7 +429,7 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
  });
  await test('unknown or malformed gateway frames block Last.fm polls until valid visible frame',async()=>{
    for(const bad of [{status:'unknown',activities:[]},{status:'invisible'},{status:'online',activities:null},null,{}]){
-    let r=runtime({settingsResponse:{show_current_game:true,status:'online'}});await r.tick(25);assert.ok(track(r));r.emit(bad);const n=r.apiTimes.length;await r.tick(75);assert.equal(r.apiTimes.length,n);assert.match(r.report(),/Blocked/);r.emit({status:'online',activities:[]});await r.tick(50);r.emit();assert.ok(track(r));r.unload();
+    let r=runtime({settingsResponse:{show_current_game:true,status:'online'}});await r.tick(25);assert.ok(track(r));r.state.frameOverride=bad;r.emit(bad);const n=r.apiTimes.length;await r.tick(75);assert.equal(r.apiTimes.length,n);assert.match(r.report(),/Blocked/);delete r.state.frameOverride;r.emit({status:'online',activities:[]});await r.tick(50);r.emit();assert.ok(track(r));r.unload();
    }
  });
  await test('publication owner timeout revokes cached authorization immediately and waits for lane settlement',async()=>{
