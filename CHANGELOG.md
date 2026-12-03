@@ -10,7 +10,8 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Bound conflict probes while preserving unrelated activity; use capped retry jitter, least-recently-used cache eviction and periodic expired-entry cleanup.
 - Minimize retained listening/credential references and add aggregate privacy-safe performance diagnostics.
 - Add adversarial tests and an offline credential-pattern screen for current and archived plugin files. No new runtime permissions or dependencies.
-- 110 mocked regression groups passed in adapted V8. Live v1.2.0 testing and final native CI verification are outstanding.
+- Refine approximate elapsed timing using short consecutive successful polls; retain timing through album/artwork corrections, reset after interruptions, reject future/invalid local timestamps, and keep generic mode timer-free. Add eight timer regression groups without additional API requests.
+- 118 mocked regression groups passed in adapted V8. Timer revision passed native CI (run 47018234269); live v1.2.0 validation remains outstanding.
 
 ## 1.1.0 — Preview (2026-12-02)
 
