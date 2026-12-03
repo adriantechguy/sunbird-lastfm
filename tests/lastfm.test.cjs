@@ -23,7 +23,7 @@ function runtime(opts={}){
  function emit(){let original={status:state.status,activities:state.other||[]};let output=hook?.(original)||original;frames.push(JSON.parse(JSON.stringify(output)));return null;}
  const context=vm.createContext({phoenix:p,Date:class extends Date{static now(){return time;}}});
  vm.runInContext(src,context);
- async function flush(){for(let j=0;j<12;j++)await Promise.resolve();}
+ async function flush(){for(let j=0;j<48;j++)await Promise.resolve();}
  async function tick(seconds){for(let i=0;i<seconds;i++){time+=1000;let ready=waiters.filter(x=>x.at<=time);waiters=waiters.filter(x=>x.at>time);for(const x of ready)x.resolve();await flush();}await flush();}
  return {state,settings,schema,calls,frames,logs,opened,copied,toasts,emit,tick,now:()=>time,jump:seconds=>{time+=seconds*1000;if(seconds<0)for(const w of waiters)w.at+=seconds*1000;},unload:()=>unload(),event:(x,payload)=>handlers[x]?.(payload),listenerCount:()=>Object.keys(handlers).length,meCount:()=>meCount,nativeTimes,releaseProxy:()=>{state.proxyHang=false;resolveProxy?.();},releaseMe:()=>{state.meHang=false;resolveMe?.({id:state.id});},releaseApi:()=>{state.apiHang=false;resolveApi?.(response({recenttracks:{track:[{name:'Old account',artist:{'#text':'Artist'},image:[{size:'large','#text':img}],'@attr':{nowplaying:'true'}}]}}));},press:k=>schema[k].onPress(),set:(k,v)=>{settings[k]=v;schema[k].onChange?.(v);},report:()=>{schema.diagnostics.onPress();return lastReport;},lastSheet:()=>lastReport,last:()=>frames.at(-1),count:()=>nativeCount};
 }
@@ -298,12 +298,13 @@ const checks=[];async function test(name,fn){await fn();checks.push(name);consol
   console.log('24h at 15s:',polls,'Last.fm polls;',ids,'REST identities;',privacy,'privacy checks;',proxy,'artwork proxy requests;',r.count(),'native calls');r.unload();
  });
  await test('adaptive idle mode reduces polling without weakening independent privacy checks',async()=>{
-   let fixed=runtime({song:null}),adaptive=runtime({song:null,settings:{adaptivePolling:true}});await fixed.tick(1800);await adaptive.tick(1800);
+   let fixed=runtime({song:null});await fixed.tick(1800);fixed.unload();
+   let adaptive=runtime({song:null,settings:{adaptivePolling:true}});await adaptive.tick(1800);
    const count=r=>r.calls.filter(x=>typeof x==='string'&&x.includes('getrecenttracks')).length;
    assert.ok(count(fixed)>=115);assert.ok(count(adaptive)<45);assert.match(adaptive.report(),/Effective poll interval: 120s/);
    assert.equal(fixed.calls.filter(x=>x==='/users/@me/settings').length,adaptive.calls.filter(x=>x==='/users/@me/settings').length);
    adaptive.state.song='Resumed';adaptive.press('refresh');await adaptive.tick(25);assert.equal(track(adaptive).details,'Resumed');assert.match(adaptive.report(),/Effective poll interval: 15s/);
-   console.log('30-minute idle:',count(fixed),'fixed polls;',count(adaptive),'adaptive polls (including resume)');fixed.unload();adaptive.unload();
+   console.log('30-minute idle:',count(fixed),'fixed polls;',count(adaptive),'adaptive polls (including resume)');adaptive.unload();
  });
  await test('adaptive mode never shortens the selected interval and resets after pause',async()=>{
    let r=runtime({song:null,settings:{adaptivePolling:true,interval:'60'}});await r.tick(180);assert.match(r.report(),/Effective poll interval: 60s/);r.press('stop');await r.tick(20);assert.match(r.report(),/Effective poll interval: 60s/);r.unload();
