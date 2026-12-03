@@ -155,7 +155,7 @@
   }
   function createApiKey(){openExternal('https://www.last.fm/api/account/create','Last.fm API creation');}
   function viewGitHub(){openExternal('https://github.com/adriantechguy/sunbird-lastfm','GitHub repository');}
-  function viewPrivacy(){openExternal('https://github.com/adriantechguy/sunbird-lastfm/blob/0c27fd40de9b04d730d87e1634818fc9706d6031/PRIVACY.md','Privacy policy');}
+  function viewPrivacy(){openExternal('https://github.com/adriantechguy/sunbird-lastfm/blob/25c81ed25bc30e15221a5829c8192250515bcfa5/PRIVACY.md','Privacy policy');}
   const sel=(title,value,options,description,onChange=reset)=>({type:'select',title,default:value,description,options:options.map(([value,label])=>({value,label})),onChange});
   // SETTINGS AND USER CONTROLS — retain preference keys across upgrades.
   const s=phoenix.settings.define({
