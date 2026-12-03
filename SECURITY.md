@@ -85,7 +85,22 @@ Album-cover proxying can be disabled independently of the application logo. One 
 
 **Copy safe diagnostics** constructs a fixed-field report locally and excludes raw errors, URLs, track/artist names, usernames, credentials and account/application identifiers. Clipboard synchronization and status inference remain possible; review before sharing. Ordinary diagnostics still show current track information. Publication bookkeeping uses opaque generation markers instead of retained serialized listening metadata. The plugin cannot guarantee host-level secret encryption, logging redaction or cancellation.
 
-96 mocked regression groups passed in the adapted V8 harness; live desktop validation and native CI remain unverified. The final metadata-only description edit retains complete GPL licensing. No independent audit or platform approval is claimed.
+96 regression groups passed in all six native CI environments ([run 47015280105](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47015280105)); maintainer reported the preview working. The final metadata-only description edit retains complete GPL licensing. No independent audit or platform approval is claimed.
+
+### v1.2.0 preview hardening
+
+- A mismatched fresh owner result during native publication invalidates account and privacy authorization immediately; a known owner mismatch cannot authorize clearing or injection. A fresh verified session is needed before publication resumes.
+- The manual logo ID must be a valid unsigned 64-bit snowflake and appear in the selected application's returned asset list. Unavailable or incomplete verification falls back to validated named assets or text. This does not independently prove asset ownership or artwork rights.
+- Generic privacy mode overrides appearance, profile, artwork and timer controls and retains only generic playback metadata after parsing. It still queries Last.fm and discloses listening status, service/application identity and activity timing.
+- Temporary pause persists the existing paused flag on a best-effort basis, keeps the deadline only in memory and resumes within the same session only after renewed authorization. The host's documented secret settings are read-only; guided removal does not erase saved settings, backups or logs.
+- Artwork entries are periodically swept and least-recently-used eviction is bounded to 100 entries. Raw credential values are not added to artwork jobs, but current settings snapshots and in-flight host requests may retain them; JavaScript cannot guarantee zeroization.
+- Conflict state is based on observed outgoing frames, not an authoritative live API. Native probes are deferred for 60 seconds after observed conflict; natural frames can restore presence sooner. Capped jitter applies to transient Last.fm failures without shortening rate-limit deadlines.
+- Local preview uses fictional track data and no network. Connection status and optional safe diagnostics remain local; aggregate counters may reveal usage patterns. Source-pattern screening in CI checks the current and archived JavaScript without printing matches. It cannot detect all secrets, inspect all Git history or substitute for GitHub secret scanning and push protection.
+- 110 mocked regression groups passed in adapted V8. Native CI and real host behavior of v1.2.0 need independent verification before stable promotion. No new permissions or services, independent audit, signed tags or verified platform approval.
+
+### Repository security controls
+
+Enable private vulnerability reporting and secret scanning / push protection in the repository settings when available. The maintainer must verify these account-side settings; a source commit cannot enable them. Use a locally controlled signing key for signed release tags after validation. Never share the private signing key. [Settings](https://github.com/adriantechguy/sunbird-lastfm/settings/security_analysis) · [Advisories](https://github.com/adriantechguy/sunbird-lastfm/security/advisories).
 
 ### Service terms and attribution
 
