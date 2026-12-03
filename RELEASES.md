@@ -1,11 +1,11 @@
 # Versioned source and integrity
 
-The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v1.2.0 is the stable version, byte-identical to the maintainer-tested final timer candidate. All six native CI environments passed 118 regression groups; the maintainer confirmed all ten desktop validation checks. Older snapshots remain available for rollback. [Browse all former builds](archive/README.md), including the recovered v0.2.1 and separately labeled development variants.
+The links below pin immutable Git commits rather than tracking a branch. These are versioned source snapshots, not GitHub Release objects. v1.2.1 is the stable version, byte-identical to the maintainer-tested final maintenance candidate. All six native CI environments passed 129 regression groups; the maintainer confirmed all 14 live desktop validation checks. Older snapshots remain available for rollback. [Browse all former builds](archive/README.md), including the recovered v0.2.1 and separately labeled development variants.
 
 | Version | Source | Status |
 | --- | --- | --- |
-| 1.2.1 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c43822b7e2367d6836660a451020af8af9d4ba79/lastfm-rich-presence.js) | Maintenance candidate; 129 regression groups; native CI passed; desktop validation required |
-| 1.2.0 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/2700afebbb869157fa9e8a83421f57b7b17777f8/lastfm-rich-presence.js) | Current stable; 118 regression groups; six native CI jobs passed; maintainer live validation completed |
+| 1.2.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c43822b7e2367d6836660a451020af8af9d4ba79/lastfm-rich-presence.js) | Current stable; 129 regression groups; six native CI jobs passed; 14 live validation checks completed |
+| 1.2.0 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/2700afebbb869157fa9e8a83421f57b7b17777f8/lastfm-rich-presence.js) | Previous stable; 118 regression groups; six native CI jobs passed; maintainer live validation completed |
 | 1.1.0 preview | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/a67cec59b1cb58ff74944698b84efc4474bcedfe/lastfm-rich-presence.js) | 96 regression groups; all six native CI jobs passed; maintainer reported working |
 | 1.0.1 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/c3a140f0a9034c083e3a6fc36ec6d31c9438727f/lastfm-rich-presence.js) | Previous stable; version-only patch; 83 mocked regression groups passed |
 | 1.0.0 | [Pinned JavaScript](https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/227f74c119ef767444ad0f0b73cb92f58b96bf60/lastfm-rich-presence.js) | Previous stable; candidate tested on Windows/macOS |
@@ -56,17 +56,21 @@ The eight earlier archives are pinned to commit `5018d31a7538e203bb5175eb1ef8e76
 
 ## Superseded v1.2.0 preview
 
-The pre-timer build (internal version 1.2.0) is retained for historical reference, not recommended installation: [archived source](archive/v1.2.0-pre-timer/lastfm-rich-presence.js), original commit `71f945a674cef8da692169c6fa056217a57014ec`, SHA-256 `6cf1fc91b2c337ff327060e549f5083b072730e14cf4721f98fe877c1dc83fbc`. The current stable uses the exact final tested timer revision. [Archive index](archive/README.md).
+The pre-timer build (internal version 1.2.0) is retained for historical reference, not recommended installation: [archived source](archive/v1.2.0-pre-timer/lastfm-rich-presence.js), original commit `71f945a674cef8da692169c6fa056217a57014ec`, SHA-256 `6cf1fc91b2c337ff327060e549f5083b072730e14cf4721f98fe877c1dc83fbc`. The v1.2.0 stable snapshot uses the exact final tested timer revision. [Archive index](archive/README.md).
+
+## Superseded v1.2.1 maintenance preview
+
+The pre-cache-fix candidate (internal version 1.2.1) is retained for historical reference, not recommended installation: [archived source](archive/v1.2.1-pre-cache-fix/lastfm-rich-presence.js), original commit `dfa5f8e52fef2ff9d79a37392a9556389ace9b70`, SHA-256 `675df6995caf863b7453216a6a0196cd675c76d6c5606d365d7174f6f5f4fb69`. The previous stable [v1.2.0](archive/v1.2.0/lastfm-rich-presence.js) is also archived. Intermediate development commits remain in Git history rather than duplicating every edit in the archive.
 
 ## SHA-256
 
-**1.2.1 preview** (commit `c43822b7e2367d6836660a451020af8af9d4ba79`)
+**1.2.1 (stable)** (commit `c43822b7e2367d6836660a451020af8af9d4ba79`)
 
 ```text
 853a75fe8b03da4fa22a9fb910cd1cc3a3511cfd44bfedc107f6382b4c37da98
 ```
 
-**1.2.0 (stable)** (commit `2700afebbb869157fa9e8a83421f57b7b17777f8`)
+**1.2.0 (previous stable)** (commit `2700afebbb869157fa9e8a83421f57b7b17777f8`)
 
 ```text
 ae65911366dceda7f2d6316a7213a5c2c102b3b4e876778888c17faf389cf6ce
