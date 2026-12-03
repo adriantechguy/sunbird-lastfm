@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: December 2, 2026 (covers v1.2.0 stable and v1.2.1 maintenance preview)
+Last updated: December 2, 2026 (covers v1.2.1 stable)
 
 Last.fm Rich Presence for Sunbird is an unofficial, open-source plugin that runs locally in a modified Discord client. It has no maintainer-operated backend, analytics or telemetry. The maintainer does not receive your credentials or listening activity through the plugin.
 
@@ -44,6 +44,8 @@ Sample preview and connection status are local sheets; sample preview uses ficti
 
 The elapsed timer uses local successful observation times, with bounded estimates for short transitions. Exact start timestamps may be visible to Discord when the elapsed timer is enabled. Generic privacy mode suppresses them; authorization loss invalidates timing state. The local safe diagnostic report includes only a timing category, not exact timestamps. The tested source retains its immutable privacy-policy link for byte-identical promotion; this current document clarifies the same data-handling behavior.
 
-## v1.2.1 maintenance preview
+## v1.2.1 stable maintenance release
 
 Settings changes immediately discard cached listening details. Local diagnostics and the now-playing command also require current settings and authorization, so silent edits cannot display stale track information. Previously opened native sheets, clipboard contents, and already published service-side data are not retroactively erased. Unknown or malformed outgoing presence frames suspend new Last.fm reads until a supported visible frame (or a new session) and renewed authorization. A timed-out owner lookup revokes cached authorization without treating an unresolved host operation as cancelled. Malformed privacy-mode values default to generic sharing; other optional disclosures require explicit boolean true. Temporary pause becomes a manual pause after a detected clock discontinuity, including an extended sleep gap, rather than resuming unexpectedly. No new persistent data, permissions or network destinations are introduced. In-flight native operations and credential-bearing settings cannot be securely zeroized by the plugin.
+
+Delayed artwork operations cannot repopulate purged caches: writes require the current cache generation and current authorization and track guard. Generic mode skips artwork classification and masks artwork, proxy and logo labels in local and exported diagnostics, including silent setting changes. Aggregate cache and request counters remain available and may reflect usage patterns; review before sharing. The promoted source retains its original immutable privacy-policy link for byte-identical release; this updated policy documents the final fixes.
