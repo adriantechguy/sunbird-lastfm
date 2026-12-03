@@ -77,6 +77,16 @@ Unchanged activity metadata is reused temporarily with periodic rebuilding to re
 
 v1.0.0 avoids account and network checks when credentials are invalid and there is no previous activity to clear. Missing application assets are retried after five minutes; existing privacy verification still governs publication and clearing.
 
+### v1.1.0 preview follow-up
+
+The preview retains existing HTTP, Discord and Hooks permissions, fixed network destinations, opt-in publication and independent authorization checks. No new service, telemetry or persistent listening history is introduced. An observed Invisible/offline gateway status invalidates cached authorization and blocks fresh Last.fm reads until visible status or a new verified session; negative REST privacy responses revoke immediately. Clock discontinuities and expired authorization invalidate cached activity. The account and gateway operations remain non-atomic, and requests already handed to the host cannot be cancelled.
+
+Album-cover proxying can be disabled independently of the application logo. One bounded asynchronous artwork worker retains at most one latest queued job, and checks current authorization, settings and track identity before committing results. Existing remote data cannot be erased. Optional adaptive idle polling does not change privacy verification requirements; normal 30-second publication cooldown applies to artwork and failed retries, with a 15-second floor for distinct tracks after observed successful injection. Native frame observation is not remote delivery confirmation.
+
+**Copy safe diagnostics** constructs a fixed-field report locally and excludes raw errors, URLs, track/artist names, usernames, credentials and account/application identifiers. Clipboard synchronization and status inference remain possible; review before sharing. Ordinary diagnostics still show current track information. Publication bookkeeping uses opaque generation markers instead of retained serialized listening metadata. The plugin cannot guarantee host-level secret encryption, logging redaction or cancellation.
+
+96 mocked regression groups passed in the adapted V8 harness; live desktop validation and native CI remain unverified. The final metadata-only description edit retains complete GPL licensing. No independent audit or platform approval is claimed.
+
 ### Service terms and attribution
 
 Discord's [platform manipulation policy](https://discord.com/safety/platform-manipulation-policy-explainer) prohibits client modifications. This plugin requires a modified client and undocumented endpoints; disclosure does not confer approval. The treatment of a public application ID embedded in open source under the [Developer Terms](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service) remains unresolved. The optional ID is not a token or secret. No written Discord or Last.fm permission has been verified. Obtain clarification on public display, marks, artwork, polling and caching before representing this as service-compliant.
