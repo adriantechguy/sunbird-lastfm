@@ -132,7 +132,7 @@
   const tx=(title,value,description)=>({type:'text',title,default:value,description,onChange:reset});
   const secret=(title,description)=>({type:'secret',title,description,default:'',onChange:()=>{forgetListening();reset();}});
   const button=(title,onPress)=>({type:'button',title,onPress});
-  // Both destinations are fixed and opened only after an explicit user action.
+  // External destinations are fixed and opened only after an explicit user action.
   function openExternal(url,label){
     if(!alive)return;
     try{if(typeof phoenix.ui.openUrl==='function'){phoenix.ui.openUrl(url);return;}}catch(_){}
@@ -374,7 +374,7 @@
       } catch (_) {}
     }
   }
-  // Serialize each successful activity build once, not on every loop/frame.
+  // Compare serialized activity only at build time; store opaque publication markers.
   const desiredKey=()=>ready()?activityKey:'clear';
   const sameTrack=(a,b)=>Boolean(a&&b&&a.name===b.name&&a.artist===b.artist&&a.album===b.album&&a.images.join('|')===b.images.join('|')&&a.trackPath===b.trackPath);
   function cover(v){
@@ -612,7 +612,7 @@
       pollState=messages[code]||'Last.fm request failed';
       const backoff=Math.min(300000,interval()*2**Math.min(++failures,5));
       const jitter=code==='access'||code==='rate'?0:Math.floor(Math.random()*Math.min(2000,backoff/10));
-      due=Math.max(Date.now()+(code==='access'?300000:backoff+jitter),rateUntil.get('api')||0);
+      due=Math.max(Date.now()+(code==='access'?300000:Math.min(300000,backoff+jitter)),rateUntil.get('api')||0);
     }
   }
   if(desktop&&typeof phoenix.gateway?.onSend==='function'){
@@ -703,6 +703,7 @@
     const t={name:'Sample track',artist:'Sample artist',album:'Sample album',trackPath:'/music/Sample%20artist/_/Sample%20track',start:Date.now()};
     // No real credentials, API request, artwork lookup, or publication.
     const a=baseActivity(t,{user:'example',key:''});
+    if(containsKey(a,cfg().key)){await phoenix.ui.showSheet({title:'Local sample presence preview',text:'The configured heading contains a credential. Remove it from Custom heading before previewing or publishing.'});return;}
     const generic=s.privacyMode===true;
     await phoenix.ui.showSheet({title:'Local sample presence preview',text:['Sample only — not published','Heading: '+a.name,'Details: '+a.details,'Artist: '+(a.state||'Hidden'),'Artwork: '+(generic?'Hidden':s.shareArtwork===true?'Album cover if available':s.showLogo===true?'Application logo if available':'None'),'Buttons: '+a.buttons.join(', '),'Timer: '+(a.timestamps?'Approximate elapsed':'Hidden')].join('\n')});
   }
