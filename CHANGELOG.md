@@ -11,7 +11,8 @@ Notable changes to the plugin are recorded here. Documentation-only changes do n
 - Guard stale artwork/native callbacks and unloaded controls; release local pending-operation bookkeeping on unload without claiming host cancellation.
 - Keep a temporary pause manual after a detected clock discontinuity; cap and validate retry delays and preserve existing rate deadlines.
 - Consolidate reset logic, isolate artwork guard scope and clarify subsystem boundaries; retain the single-file format and unchanged timer algorithm.
-- Extend offline credential-pattern screening, add synthetic detector self-tests and nine regression groups including deterministic malformed-input sequences. 127 mocked regression groups passed; final native CI and desktop validation must be verified separately.
+- Reject stale cache writes after listening-state purges, including API outages; hide artwork classifications and status labels in generic privacy mode (including immediate local diagnostic export after silent edits).
+- Extend offline credential-pattern screening, add synthetic detector self-tests and eleven regression groups including deterministic malformed-input sequences. 129 regression groups passed in native CI (run 47021803285); live desktop validation remains outstanding.
 
 ## 1.2.0 — Stable (2026-12-02)
 
