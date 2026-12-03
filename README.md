@@ -2,7 +2,7 @@
 
 Show your currently playing Last.fm track on Discord using [Sunbird](https://sunbird.tools/) / Discord Phoenix.
 
-**v1.2.0 — stable** · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
+**v1.2.1 — maintenance preview** · Stable: v1.2.0 · [GPL-3.0-or-later](LICENSE) · No runtime dependencies
 
 > [!WARNING]
 > Unofficial, vibe-coded and unaudited. Developed primarily with ChatGPT, reviewed with ChatGPT and Claude, and tested by the maintainer. Discord prohibits client modifications in its [platform manipulation policy](https://discord.com/safety/platform-manipulation-policy-explainer). This plugin requires a modified client and undocumented Discord endpoints; use may result in account or application enforcement. [Discord terms](https://discord.com/terms). No platform approval is claimed.
@@ -10,6 +10,14 @@ Show your currently playing Last.fm track on Discord using [Sunbird](https://sun
 [Install](#installation) · [Setup](#setup) · [Settings](#settings) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Releases & checksums](RELEASES.md) · [Changelog](CHANGELOG.md)
 
 ## Installation
+
+**Maintenance preview (live desktop validation required):** pause and clear the old plugin, verify the activity is gone, then install only this pinned candidate. Do not run both versions together.
+
+```text
+https://raw.githubusercontent.com/adriantechguy/sunbird-lastfm/dfa5f8e52fef2ff9d79a37392a9556389ace9b70/lastfm-rich-presence.js
+```
+
+Preview SHA-256: `675df6995caf863b7453216a6a0196cd675c76d6c5606d365d7174f6f5f4fb69`. The stable installation instructions below remain v1.2.0.
 
 Install [desktop Sunbird](https://github.com/sunbird-tools/sunbird/blob/b90101e0b25fc8cfc006fff6f94f1b57c03dcd0c/README.md), then open its plugin manager and select **Install Plugin from URL**:
 
@@ -76,6 +84,9 @@ Publishing is opt-in, with account and global privacy checks. No plugin telemetr
 Album covers are included by default and their validated URLs may be sent to Discord. Disable **Share album covers** to prevent new cover proxy requests. Use only authorized artwork; the application logo can also be disabled. **Copy safe diagnostics** exports fixed status labels locally without credentials, account identifiers, URLs or track names. Review before sharing. Use your own authorized key and artwork; Last.fm API usage must be non-commercial unless separately authorized (this does not restrict GPL software redistribution). [Last.fm API terms](https://www.last.fm/api/tos) and brand/approval requirements still need clarification. [Privacy policy and data removal](PRIVACY.md) · [Security details and limitations](SECURITY.md) · [Report a vulnerability privately](https://github.com/adriantechguy/sunbird-lastfm/security/advisories).
 
 ## Development
+
+v1.2.1 is a maintenance-only candidate: immediate listening-cache purging and local-display freshness checks, fail-closed malformed gateway frames and owner timeouts, strict boolean handling, stale callback guards, conservative temporary-pause recovery after clock jumps, and expanded source credential screening. The elapsed estimation algorithm, controls and permissions are unchanged. 127 mocked regression groups passed in the adapted harness; live desktop validation and final native CI must be verified separately. No major architectural rewrite.
+
 
 v1.1.0 passed 96 regression groups on all six Windows/macOS/Ubuntu Node 22/24 CI jobs ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47015280105)); the maintainer reported that the preview works. v1.2.0 adds optional generic listening privacy mode, temporary pause, sample preview, connection status, guided credential removal, conflict throttling, stricter owner and logo validation, LRU and expiry cleanup, and a source credential screen. **118 regression groups passed on all six native CI environments** ([run](https://github.com/adriantechguy/sunbird-lastfm/actions/runs/47018234269)). The maintainer completed all ten live checks. Stable promotion preserves the exact tested JavaScript bytes. The elapsed timer estimates short observed transitions (up to 30 seconds between successful polls), preserves timing through album metadata corrections, and resets after authorization loss or long interruptions. It cannot detect exact playback position, pauses, seeks or uninterrupted repeats. No extra API requests. See [benchmarking](BENCHMARKING.md).
 
