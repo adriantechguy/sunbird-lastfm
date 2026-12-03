@@ -45,7 +45,7 @@
   let attemptKey='', attempts=0, nextSend=0, lastNativeWasClear=false;
   let frames=0, injected=0, nativeCalls=0, polls=0;
   let pollState='Waiting', nativeState='Waiting', artState='Waiting';
-  let imageState='Waiting', proxyState='Waiting', hookState='Waiting';
+  let imageState='Waiting', proxyState='Waiting', hookState='Waiting', logoState='Not checked';
   let removeHook, removeCommand;
   const eventRemovers=[];
   let paused=false, account='', accountAt=0, privacyAt=0, privacyAllowed=false;
@@ -91,7 +91,7 @@
   const text=v=>clean(typeof v==='string'?v:v?.['#text']);
   const enc=v=>encodeURIComponent(Array.from(String(v),c=>c.length===1&&/[\uD800-\uDFFF]/.test(c)?'\uFFFD':c).join('')).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16));
   const part=v=>enc(v).replace(/^\.{1,2}$/,'_');
-  function forgetListening(){track=null;activity=null;activityKey='clear';checked=0;lastSuccessAt=0;idleSince=0;builtAt=0;artWanted=null;publishAfter=0;cache.clear();}
+  function forgetListening(){track=null;activity=null;activityKey='clear';checked=0;lastSuccessAt=0;idleSince=0;builtAt=0;artWanted=null;publishAfter=0;cache.clear();pollState='Waiting for fresh listening data';artState=imageState=proxyState='Not checked';logoState='Not checked';}
   function invalidatePrivacy() {
     authEpoch++;
     epoch++;
@@ -128,7 +128,7 @@
   }
   function createApiKey(){openExternal('https://www.last.fm/api/account/create','Last.fm API creation');}
   function viewGitHub(){openExternal('https://github.com/adriantechguy/sunbird-lastfm','GitHub repository');}
-  function viewPrivacy(){openExternal('https://github.com/adriantechguy/sunbird-lastfm/blob/2330e713bdee96161bc448e3a507876369967e9d/PRIVACY.md','Privacy policy');}
+  function viewPrivacy(){openExternal('https://github.com/adriantechguy/sunbird-lastfm/blob/9ca01c11df83d1f9c513c8d235fde9d0192fa8fc/PRIVACY.md','Privacy policy');}
   const sel=(title,value,options,description)=>({type:'select',title,default:value,description,options:options.map(([value,label])=>({value,label})),onChange:reset});
   // Keep existing preference keys so in-place upgrades retain choices.
   const s=phoenix.settings.define({
@@ -299,14 +299,13 @@
 
       const p=await bounded('settings',()=>requestJSON('settings',()=>phoenix.discord.get('/users/@me/settings')));
       if(!current()) return;
-      if(pending.has('me')){
-        // Do not extend privacy freshness until the second owner check succeeds.
-        // An explicit negative privacy response must still revoke immediately.
-        if(gatewayHidden||p?.show_current_game!==true||!['online','idle','dnd'].includes(p?.status)){
-          invalidatePrivacy();authState='Blocked: activity sharing off or unknown';
-        }
-        authDue=Date.now()+1000;return;
+      // A negative response can revoke permission immediately, without waiting
+      // for the second owner lookup. Only a positive response needs that check.
+      if(gatewayHidden||p?.show_current_game!==true||!['online','idle','dnd'].includes(p?.status)){
+        invalidatePrivacy();privacyAt=Date.now();authDue=Date.now()+AUTH.local;
+        authState=gatewayHidden?'Blocked: invisible or offline gateway status':'Blocked: activity sharing off or unknown';return;
       }
+      if(pending.has('me')){authDue=Date.now()+1000;return;}
       const again=await bounded('me',()=>phoenix.discord.me(),AUTH.local);
       if(!current()) return;
       if(again?.id!==expected) {
@@ -436,7 +435,9 @@
   async function proxy(url,current){
     if(!cover(url))return;
     const existing=cache.get('proxy:'+url);
-    if(existing&&existing.until>Date.now())proxyState=existing.value?'Resolved (cached)':'Unavailable (cached)';
+    if(existing&&existing.until>Date.now()){proxyState=existing.value?'Resolved (cached)':'Unavailable (cached)';return existing.value;}
+    // A busy lane is not a failed image. Avoid negative-caching an untried cover.
+    if(pending.has('proxy')||Date.now()<(rateUntil.get('proxy')||0)||Date.now()<(rateUntil.get('discord-global')||0)){proxyState='Proxy pending or rate limited';return;}
     return cached('proxy:'+url,async()=>{
       try{
         if(!allowed())return;
@@ -451,9 +452,10 @@
       }catch(err){proxyState=err instanceof RequestFailure?'Proxy '+err.code:'Proxy request failed';}
     });
   }
-  let logoState='Not checked';
   const logoId=()=>typeof s.logoAssetId==='string'&&validId(s.logoAssetId.trim())?s.logoAssetId.trim():undefined;
   async function named(current){
+    const existing=cache.get('named');if(existing&&existing.until>Date.now())return existing.value;
+    if(pending.has('named')||Date.now()<(rateUntil.get('named')||0)||Date.now()<(rateUntil.get('discord-global')||0))return;
     return cached('named',async()=>{
       const j=await bounded('named',()=>{if(!current())throw Error('Preferences or authorization changed');return requestJSON('named',()=>phoenix.fetch('https://discord.com/api/v10/oauth2/applications/'+APP+'/assets'));});if(!Array.isArray(j))return;
       const assets=new Map();
