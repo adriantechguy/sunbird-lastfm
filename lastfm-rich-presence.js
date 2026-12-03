@@ -1,5 +1,5 @@
 // @description Display your Last.fm listening activity on Discord with automatic Rich Presence and album artwork.
-// @version 1.2.0
+// @version 1.2.1
 // @author Community
 // @enabled false
 // @permissions http discord hooks
@@ -93,6 +93,9 @@
   const enc=v=>encodeURIComponent(Array.from(String(v),c=>c.length===1&&/[\uD800-\uDFFF]/.test(c)?'\uFFFD':c).join('')).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16));
   const part=v=>enc(v).replace(/^\.{1,2}$/,'_');
   function forgetListening(){activePreferences=null;track=null;activity=null;activityKey='clear';checked=0;lastSuccessAt=0;timerMode='Waiting for track';idleSince=0;builtAt=0;artWanted=null;publishAfter=0;cache.clear();pollState='Waiting for fresh listening data';artState=imageState=proxyState='Not checked';logoState='Not checked';}
+  // Authorization and local listening retention are separate from native clearing.
+  const visibleStatus=v=>['online','idle','dnd'].includes(v);
+  const genericMode=()=>s.privacyMode!==false; // malformed opt-out fails private
   function invalidatePrivacy() {
     authEpoch++;
     epoch++;
@@ -106,16 +109,17 @@
   function blockOwner(){invalidateAuth();identityConflict=true;lastNativeSucceeded=false;authState='Blocked: signed-in account mismatch or unavailable';}
   function invalidateAuth() {
     invalidatePrivacy();
+    lastNativeSucceeded=false;
     account='';
     accountAt=identityAt=0;
     activity=null;
     checked=0;
     due=0;
   }
-  function reset(){epoch++;conflictUntil=0;conflictKind='';due=0;attemptKey='';attempts=0;activity=null;activityKey='clear';checked=0;failures=0;activePreferences=null;idleSince=0;lastSuccessAt=0;timerMode='Waiting for track';artWanted=null;publishAfter=0;builtAt=0;}
+  function reset(){if(!alive)return;epoch++;forgetListening();conflictUntil=0;conflictKind='';due=0;attemptKey='';attempts=0;failures=0;}
   function securityReset(){reset();invalidateAuth();}
-  function stop(){pauseUntil=0;paused=true;savePause();reset();forgetListening();clearRequested=sent!=='clear';phoenix.ui.toast('Publishing paused. Verify clearing before uninstalling.');}
-  function resume(){if(!applicationReady()){phoenix.ui.toast('Set a valid application ID and reload the plugin before resuming.');return;}if(s.publish!==true){phoenix.ui.toast('Enable Publish Rich Presence first.');return;}pauseUntil=0;paused=false;savePause();clearRequested=false;securityReset();phoenix.ui.toast('Rechecking account and activity privacy');}
+  function stop(){if(!alive)return;pauseUntil=0;paused=true;savePause();reset();clearRequested=sent!=='clear';phoenix.ui.toast('Publishing paused. Verify clearing before uninstalling.');}
+  function resume(){if(!alive)return;if(!applicationReady()){phoenix.ui.toast('Set a valid application ID and reload the plugin before resuming.');return;}if(s.publish!==true){phoenix.ui.toast('Enable Publish Rich Presence first.');return;}pauseUntil=0;paused=false;savePause();clearRequested=false;securityReset();phoenix.ui.toast('Rechecking account and activity privacy');}
   function pauseTemporarily(){
     const minutes=['15','30','60'].includes(s.pauseDuration)?Number(s.pauseDuration):15;
     if(!alive||!enabled())return;
@@ -131,7 +135,7 @@
   function publishingChanged(value){if(value===true)resume();else stop();}
   const sw=(title,value,description)=>({type:'switch',title,default:value,description,onChange:reset});
   const tx=(title,value,description)=>({type:'text',title,default:value,description,onChange:reset});
-  const secret=(title,description)=>({type:'secret',title,description,default:'',onChange:()=>{forgetListening();reset();}});
+  const secret=(title,description)=>({type:'secret',title,description,default:'',onChange:()=>{securityReset();}});
   const button=(title,onPress)=>({type:'button',title,onPress});
   // External destinations are fixed and opened only after an explicit user action.
   function openExternal(url,label){
@@ -169,7 +173,7 @@
     display:sel('Member list display','name',[['name','Heading'],['artist','Artist'],['track','Song']]),
     listening:sw('Listening status',true,'Show Listening to rather than Playing.'),
     elapsed:sw('Elapsed timer',true,'Approximate elapsed time; estimates short observed transitions between polls. Pauses, seeks and repeats may not be detected.'),
-    shareArtwork:{type:'switch',title:'Share album covers',default:true,description:'When enabled, public Last.fm cover URLs are sent to Discord for image proxying. Disable for logo-only or text-only presence.',onChange:()=>{cache.clear();reset();}},
+    shareArtwork:{type:'switch',title:'Share album covers',default:true,description:'When enabled, public Last.fm cover URLs are sent to Discord for image proxying. Disable for logo-only or text-only presence.',onChange:reset},
     showLogo:sw('Application logo',true,'Use an authorized app logo when album art is unavailable, or as a small icon.'),
     clickable:sw('Clickable track details',true,'Link track, artist and album metadata to Last.fm.'),
     trackLink:sw('Descriptive track button',false,'Use View track on Last.fm instead of the standard attribution button.'),
@@ -178,7 +182,7 @@
     // Advanced and support
     applicationId:{type:'secret',title:'Discord application ID (optional)',default:'',description:'Public application ID; blank uses the default. Clear old presence and reload after editing.',onChange:applicationChanged},
     logoAssetId:{type:'text',title:'Logo asset ID (optional)',default:'',description:'Public numeric Rich Presence asset ID, verified against the asset list of the selected application before use. Leave blank for automatic lookup.',onChange:reset},
-    refresh:button('Refresh and clear artwork cache',()=>{cache.clear();reset();authDue=0;}),
+    refresh:button('Refresh and clear artwork cache',()=>{reset();authDue=0;}),
     diagnostics:button('Diagnostics',()=>{void report().catch(()=>phoenix.log.warn('Last.fm diagnostics unavailable'));}),
     connectionStatus:button('Connection status',()=>{void showConnectionStatus().catch(()=>phoenix.log.warn('Last.fm connection status unavailable'));}),
     preview:button('Preview presence (sample)',()=>{void previewPresence().catch(()=>phoenix.log.warn('Last.fm preview unavailable'));}),
@@ -210,7 +214,7 @@
     const adaptive=idle>=900000?120000:idle>=300000?60000:idle>=60000?30000:15000;
     return Math.max(interval(),adaptive);
   }
-  const cfg=()=>({user:String(s.username||'').trim(),key:String(s.apiKey||'').trim()});
+  const cfg=()=>({user:typeof s.username==='string'?s.username.trim():'',key:typeof s.apiKey==='string'?s.apiKey.trim():''});
   const credentialsReady=c=>/^[A-Za-z0-9_-]{1,64}$/.test(c.user)&&/^[a-f0-9]{32}$/i.test(c.key);
   const preferences=()=>[s.publish,s.username,s.apiKey,s.shareProfile,s.clickable,s.showLogo,s.logoAssetId,s.trackLink,s.elapsed,s.format,s.customName,s.display,s.listening,s.interval,s.adaptivePolling,s.shareArtwork,s.hideWithMusic,s.hideWithActivity,s.privacyMode];
   function samePreferences(snapshot){
@@ -226,6 +230,8 @@
     && freshTime(identityAt,AUTH.identityTTL) && privacyAllowed
     && freshTime(privacyAt,AUTH.privacyTTL);
   const ready=()=>allowed()&&samePreferences(activePreferences)&&activity&&freshTime(checked,Math.max(45000,2*interval()+10000))?activity:null;
+  // Local displays must obey the same freshness and settings boundary as publication.
+  function localTrack(){if(genericMode())return ready()?{name:'Listening to music',artist:''}:null;return ready()?track:null;}
   // Deadlines bound JS waiting, not the native operation. Never start a second
   // operation in the same lane while the original is still outstanding.
   async function bounded(lane,fn,ms=8000){
@@ -252,13 +258,13 @@
       if(bytes>max)throw new RequestFailure('oversize');}
     try{return JSON.parse(raw);}catch(_){throw new RequestFailure('invalid');}
   }
-  function deferRate(lane,delay){rateUntil.set(lane,Math.max(rateUntil.get(lane)||0,Date.now()+delay));}
+  function deferRate(lane,delay){if(!alive)return;rateUntil.set(lane,Math.max(rateUntil.get(lane)||0,Date.now()+delay));}
   async function checkedResponse(r,lane){
     if(r.status===429){
       let delay=120000;
       // A stalled response body must not delay the minimum cooldown.
       deferRate(lane,delay);
-      try{const j=await jsonBody(r,lane);const sec=Number(j?.retry_after);if(Number.isFinite(sec)&&sec>0)delay=Math.max(delay,Math.min(sec,86400)*1000);if(j?.global===true&&['identity','settings','proxy','named'].includes(lane))deferRate('discord-global',delay);}catch(_){}
+      try{const j=await jsonBody(r,lane);const sec=typeof j?.retry_after==='number'?j.retry_after:typeof j?.retry_after==='string'&&/^\d+(?:\.\d+)?$/.test(j.retry_after)?Number(j.retry_after):NaN;if(Number.isFinite(sec)&&sec>0)delay=Math.max(delay,Math.min(sec,86400)*1000);if(j?.global===true&&['identity','settings','proxy','named'].includes(lane))deferRate('discord-global',delay);}catch(_){}
       deferRate(lane,delay);throw new RequestFailure('rate');
     }
     if(!Number.isInteger(r.status)||r.status<200||r.status>=300||r.ok!==true){
@@ -286,22 +292,28 @@
     authBusy=true;
     authDue=Date.now()+AUTH.local;
     const e=authEpoch;
-    let expected=bound();
+    let expected=bound(),checkingOwner=false;
     const current=()=>alive && authEpoch===e && bound()===expected;
     try {
+      checkingOwner=true;
       const me=await bounded('me',()=>phoenix.discord.me(),AUTH.local);
+      checkingOwner=false;
       if(!current()) return;
       if(!validId(me?.id) || (expected && me.id!==expected)) {
-        account='';
-        accountAt=identityAt=privacyAt=0;
-        privacyAllowed=false;
-        epoch++; forgetListening();
+        blockOwner();
         authState=validId(me?.id)?'Account changed; reload plugin to use another account':'Blocked: signed-in account unavailable';
         return;
       }
       if(!expected) { sessionAccount=me.id; expected=me.id; }
       account=expected;
       accountAt=Date.now();
+      // A previously mismatched REST identity must still be verified before clearing.
+      if(identityConflict&& !enabled()){
+        const id=await bounded('identity',()=>requestJSON('identity',()=>phoenix.discord.get('/users/@me')));
+        if(!current())return;
+        if(id?.id!==expected)throw Error('Account mismatch');
+        identityAt=Date.now();identityConflict=false;
+      }
       if(!enabled()) { authState='Paused or disabled'; return; }
 
       if(!identityAt || Date.now()-identityAt>=AUTH.identity) {
@@ -321,22 +333,22 @@
       if(!current()) return;
       // A negative response can revoke permission immediately, without waiting
       // for the second owner lookup. Only a positive response needs that check.
-      if(gatewayHidden||p?.show_current_game!==true||!['online','idle','dnd'].includes(p?.status)){
+      if(gatewayHidden||p?.show_current_game!==true||!visibleStatus(p?.status)){
         invalidatePrivacy();privacyAt=Date.now();authDue=Date.now()+AUTH.local;
-        authState=gatewayHidden?'Blocked: invisible or offline gateway status':'Blocked: activity sharing off or unknown';return;
+        authState=gatewayHidden?'Blocked: hidden or unsupported gateway status':'Blocked: activity sharing off or unknown';return;
       }
       if(pending.has('me')){authDue=Date.now()+1000;return;}
+      checkingOwner=true;
       const again=await bounded('me',()=>phoenix.discord.me(),AUTH.local);
+      checkingOwner=false;
       if(!current()) return;
       if(again?.id!==expected) {
-        account='';
-        accountAt=identityAt=0;
-        throw Error('Account changed');
+        blockOwner();return;
       }
       const wasAllowed=privacyAllowed;
       accountAt=Date.now();
       privacyAt=Date.now();
-      privacyAllowed=!gatewayHidden && p?.show_current_game===true && ['online','idle','dnd'].includes(p?.status);
+      privacyAllowed=!gatewayHidden && p?.show_current_game===true && visibleStatus(p?.status);
       authFailures=0;
       if(!privacyAllowed){epoch++; forgetListening();}
       if(privacyAllowed && !wasAllowed) due=0;
@@ -345,10 +357,8 @@
       if(current()) {
         // The local account timestamp expires independently; never refresh it
         // from an HTTP response or assume a timed-out identity call succeeded.
-        privacyAt=0;
-        privacyAllowed=false;
-        epoch++; forgetListening();
-        authState='Blocked: privacy or identity check failed';
+        if(checkingOwner)blockOwner();else invalidatePrivacy();
+        authState=checkingOwner?'Blocked: owner check failed or timed out':'Blocked: privacy or identity check failed';
         authDue=Date.now()+Math.min(30000,AUTH.local*2**Math.min(++authFailures,3));
       }
     } finally {
@@ -420,7 +430,7 @@
     const query=Object.entries({method:'user.getrecenttracks',format:'json',api_key:c.key,user:c.user,limit:'1'}).map(([k,v])=>enc(k)+'='+enc(v)).join('&');
     return bounded('api',async()=>{
       if(!current())throw Error('Preferences or authorization changed');
-      const j=await requestJSON('api',()=>phoenix.fetch(API+'?'+query,{headers:{'User-Agent':'Sunbird-Lastfm/1.2.0 (https://github.com/adriantechguy/sunbird-lastfm)'}}));
+      const j=await requestJSON('api',()=>phoenix.fetch(API+'?'+query,{headers:{'User-Agent':'Sunbird-Lastfm/1.2.1 (https://github.com/adriantechguy/sunbird-lastfm)'}}));
       if(j?.error){
         const code=Number(j.error);
         if(code===29){deferRate('api',120000);throw new RequestFailure('rate');}
@@ -467,11 +477,12 @@
           if(!current())throw Error('Sharing disabled');
           return requestJSON('proxy',()=>phoenix.discord.post('/applications/'+APP+'/external-assets',{urls:[url]}));
         });
+        if(!current())return;
         const x=Array.isArray(data)?data.find(i=>i?.url===url)||(data.length===1&&data[0]?.url==null?data[0]:null):null;
         const p=x?.external_asset_path;
         if(typeof p==='string'&&p.length<=1024&&p.slice(p.indexOf('/https/')+7)===url.slice(8)&&/^external\/[A-Za-z0-9_-]+\/https\/[A-Za-z0-9._/-]+$/.test(p)){proxyState='Resolved';return 'mp:'+p;}
         proxyState='Unexpected proxy response';
-      }catch(err){proxyState=err instanceof RequestFailure?'Proxy '+err.code:'Proxy request failed';}
+      }catch(err){if(current())proxyState=err instanceof RequestFailure?'Proxy '+err.code:'Proxy request failed';}
     });
   }
   const logoId=()=>typeof s.logoAssetId==='string'&&validId(s.logoAssetId.trim())?s.logoAssetId.trim():undefined;
@@ -479,7 +490,7 @@
     const existing=readCache('named');if(existing){cacheHits++;return existing.value;}
     if(pending.has('named')||Date.now()<(rateUntil.get('named')||0)||Date.now()<(rateUntil.get('discord-global')||0))return;
     return cached('named',async()=>{
-      const j=await bounded('named',()=>{if(!current())throw Error('Preferences or authorization changed');return requestJSON('named',()=>phoenix.fetch('https://discord.com/api/v10/oauth2/applications/'+APP+'/assets'));});if(!Array.isArray(j))return;
+      const j=await bounded('named',()=>{if(!current())throw Error('Preferences or authorization changed');return requestJSON('named',()=>phoenix.fetch('https://discord.com/api/v10/oauth2/applications/'+APP+'/assets'));});if(!current()||!Array.isArray(j))return;
       const assets=new Map(),ids=new Set();
       for(const x of j.slice(0,300))if(typeof x?.name==='string'&&validId(x.id)){assets.set(x.name.toLowerCase(),x.id);ids.add(x.id);}
       const first=names=>names.map(name=>assets.get(name)).find(Boolean);
@@ -491,24 +502,25 @@
     },value=>!value?60000:value['music-large']&&value['music-small']?3600000:300000);
   }
   function baseActivity(t,c){
-    if(s.privacyMode===true)return {application_id:APP,name:'Music',details:'Listening to music',type:2,flags:1,status_display_type:0,buttons:['Last.fm'],metadata:{button_urls:[ROOT+'/']}};
+    if(genericMode())return {application_id:APP,name:'Music',details:'Listening to music',type:2,flags:1,status_display_type:0,buttons:['Last.fm'],metadata:{button_urls:[ROOT+'/']}};
     const names={'song-first':t.name+' - '+t.artist,'artist-first':t.artist+' - '+t.name,song:t.name,artist:t.artist,album:t.album||t.name,service:'Last.fm'};
     const heading=s.format==='custom'?String(s.customName||'').slice(0,512).replace(/\{(title|artist|album)\}/g,(_,k)=>({title:t.name,artist:t.artist,album:t.album})[k]):names[s.format];
-    const a={application_id:APP,name:clean(heading)||'Last.fm',details:t.name,state:t.artist,type:s.listening?2:0,flags:1,status_display_type:s.display==='artist'?1:s.display==='track'?2:0};
+    const a={application_id:APP,name:clean(heading)||'Last.fm',details:t.name,state:t.artist,type:s.listening===true?2:0,flags:1,status_display_type:s.display==='artist'?1:s.display==='track'?2:0};
     const artistUrl=ROOT+'/music/'+part(t.artist),trackUrl=ROOT+t.trackPath;
     if(s.elapsed===true&&Number.isSafeInteger(t.start)&&t.start>0&&t.start<=Date.now())a.timestamps={start:t.start};
-    if(s.clickable){if(trackUrl.length<=512)a.details_url=trackUrl;if(artistUrl.length<=512)a.state_url=artistUrl;}
+    if(s.clickable===true){if(trackUrl.length<=512)a.details_url=trackUrl;if(artistUrl.length<=512)a.state_url=artistUrl;}
     const links=[];
     if(s.shareProfile===true)links.push(['Last.fm profile',ROOT+'/user/'+enc(c.user)]);
     // Always attribute the catalogue data without revealing the user's profile.
     // Fall back to artist or homepage only if the more specific URL is too long.
-    links.push([s.trackLink?'View track on Last.fm':'Last.fm',trackUrl.length<=512?trackUrl:artistUrl.length<=512?artistUrl:ROOT+'/']);
+    links.push([s.trackLink===true?'View track on Last.fm':'Last.fm',trackUrl.length<=512?trackUrl:artistUrl.length<=512?artistUrl:ROOT+'/']);
     const valid=links.filter(([,url])=>url.length<=512&&url.startsWith(ROOT+'/'));
     a.buttons=valid.map(([label])=>label);a.metadata={button_urls:valid.map(([,url])=>url)};
     if(containsKey(a,c.key))throw Error('Unexpected credential in activity');
     return a;
   }
   async function enrichActivity(base,t,current){
+    if(!current())return null;
     const a={...base};
     const artistUrl=ROOT+'/music/'+part(t.artist);
     let image;
@@ -532,7 +544,7 @@
     const small=manual||logos?.['music-small']||logos?.['music-large'];
     logoState=s.showLogo!==true?'Disabled':manual?'Manual asset ID verified':requested&&!manual?'Manual asset not verified; using available fallback':fallback?'Application asset resolved':'No matching asset; upload an authorized music-large or lastfm logo';
     const large=image||fallback;
-    if(large){a.assets={large_image:large,large_text:t.album||'Last.fm'};if(s.clickable&&t.album&&(artistUrl+'/'+part(t.album)).length<=512)a.assets.large_url=artistUrl+'/'+part(t.album);if(image&&small){a.assets.small_image=small;a.assets.small_text='Last.fm';if(s.shareProfile===true)a.assets.small_url=ROOT+'/user/'+enc(cfg().user);}}
+    if(large){a.assets={large_image:large,large_text:t.album||'Last.fm'};if(s.clickable===true&&t.album&&(artistUrl+'/'+part(t.album)).length<=512)a.assets.large_url=artistUrl+'/'+part(t.album);if(image&&small){a.assets.small_image=small;a.assets.small_text='Last.fm';if(s.shareProfile===true)a.assets.small_url=ROOT+'/user/'+enc(cfg().user);}}
     artState=s.shareArtwork!==true?(large?'Album covers disabled; application icon':'Album covers disabled'):image?'Actual cover resolved':!images.length?(large?'No valid API cover; application icon':'No valid API cover'):large?'Cover proxy unavailable; application icon':'Cover proxy unavailable';
     if(containsKey(a,cfg().key))throw Error('Unexpected credential in activity');
     return a;
@@ -558,6 +570,8 @@
   }
   // At most one enrichment worker and one latest queued request. The polling
   // and privacy loops never await artwork; stale results cannot be committed.
+  // Construct the artwork guard outside poll's credential-bearing scope.
+  function artworkGuard(e,t){return ()=>alive&&e===epoch&&allowed()&&samePreferences(activePreferences)&&sameTrack(t,track)&&t.start===track?.start&&Boolean(ready());}
   function queueArtwork(base,t,current){
     artWanted={base,t,current};
     pumpArtwork();
@@ -583,7 +597,7 @@
     // Observe settings even when disabled or not configured, including silent edits.
     activePreferences=snapshot;
     if(!applicationReady()){forgetListening();pollState='Application ID invalid or changed; clear and reload';return;}
-    if(!desktop || paused || !s.publish) {
+    if(!desktop || paused || s.publish!==true) {
       forgetListening();
       pollState=desktop?'Publishing paused or disabled':'Desktop publishing only';
       return;
@@ -601,9 +615,9 @@
       const j=await api(c,current);observeClock();if(!current())return;
       let t=parse(j);if(containsKey(t,c.key))throw Error('Unexpected credential in track');
       // Generic mode needs only the fact of playback, not retained catalogue metadata.
-      if(t&&s.privacyMode===true)t={name:'Listening to music',artist:'',album:'',images:[],trackPath:'/',start:Date.now()};
+      if(t&&genericMode())t={name:'Listening to music',artist:'',album:'',images:[],trackPath:'/',start:Date.now()};
       const sample=Date.now();
-      if(t){if(s.privacyMode===true){t.start=track?.name===t.name?track.start:sample;timerMode='Hidden';}else estimateTiming(t,sample);}
+      if(t){if(genericMode()){t.start=track?.name===t.name?track.start:sample;timerMode='Hidden';}else estimateTiming(t,sample);}
       lastSuccessAt=sample;
       if(!t){timerMode='Nothing playing';commitActivity(null);track=null;checked=0;artWanted=null;publishAfter=0;if(!idleSince)idleSince=Date.now();due=Date.now()+pollInterval();pollState='Nothing currently playing';failures=0;return;}
       idleSince=0;
@@ -612,10 +626,10 @@
       const rebuild=changed||Date.now()-builtAt>=ACTIVITY_RECHECK_MS;
       track=t;activePreferences=snapshot;checked=Date.now();failures=0;pollState='Now playing found';
       if(rebuild){
-        const base=baseActivity(t,c),needsArtwork=s.privacyMode!==true&&(s.shareArtwork===true&&t.images.length>0||s.showLogo===true);
+        const base=baseActivity(t,c),needsArtwork=!genericMode()&&(s.shareArtwork===true&&t.images.length>0||s.showLogo===true);
         builtAt=Date.now();builds++;
         if(changed){commitActivity(base);publishAfter=needsArtwork?Date.now()+3000:0;artState=needsArtwork?'Resolving artwork':'Artwork disabled';}
-        if(needsArtwork){const artworkCurrent=()=>alive&&e===epoch&&allowed()&&samePreferences(activePreferences)&&sameTrack(t,track)&&t.start===track?.start&&Boolean(ready());queueArtwork(base,t,artworkCurrent);}
+        if(needsArtwork){queueArtwork(base,t,artworkGuard(e,t));}
         else{commitActivity(base);publishAfter=0;artState='Artwork disabled';proxyState='Album covers disabled or unavailable';logoState='Disabled';}
       }
     }catch(err){
@@ -631,14 +645,17 @@
   }
   if(desktop&&typeof phoenix.gateway?.onSend==='function'){
     try{removeHook=phoenix.gateway.onSend(3,p=>{
+      if(!alive)return;
       observeClock();
-      frames++;if(!p||!Array.isArray(p.activities)){hookState='Unsupported frame';return;}
-      if(['invisible','offline'].includes(p.status)&&!gatewayHidden){gatewayHidden=true;invalidatePrivacy();authState='Blocked: invisible or offline gateway status';}
-      else if(gatewayHidden&&['online','idle','dnd'].includes(p.status)){gatewayHidden=false;invalidatePrivacy();}
+      frames++;
+      const supported=visibleStatus(p?.status)&&Array.isArray(p?.activities);
+      if(!supported&&!gatewayHidden){gatewayHidden=true;invalidatePrivacy();authState='Blocked: hidden or unsupported gateway status';}
+      else if(supported&&gatewayHidden){gatewayHidden=false;invalidatePrivacy();}
+      if(!p||!Array.isArray(p.activities)){hookState='Unsupported frame';return;}
       const a=ready(),other=p.activities;
-      const conflict=other.some(x=>x?.application_id===APP)?'Same application':s.hideWithMusic&&other.some(x=>x?.type===2)?'Other music':s.hideWithActivity&&other.some(x=>x?.type!==4)?'Other activity':'';
+      const conflict=other.some(x=>x?.application_id===APP)?'Same application':s.hideWithMusic!==false&&other.some(x=>x?.type===2)?'Other music':s.hideWithActivity!==false&&other.some(x=>x?.type!==4)?'Other activity':'';
       conflictKind=conflict;conflictUntil=conflict?Date.now()+60000:0;
-      if(!a||!['online','idle','dnd'].includes(p.status)||conflict){if(accountOK()&&(!lastOwner||lastOwner===account)&&!other.some(x=>x?.application_id===APP)){sent='clear';clearRequested=false;}hookState='Passed native activities unchanged';return;}
+      if(!a||!visibleStatus(p.status)||conflict){if(accountOK()&&(!lastOwner||lastOwner===account)&&!other.some(x=>x?.application_id===APP)){sent='clear';clearRequested=false;}hookState='Passed native activities unchanged';return;}
       sent=activityKey;lastOwner=account;injected++;hookState='Last.fm injected';return {...p,activities:[...other,a]};
     });hookState='Registered';}catch(_){hookState='Registration failed';}
   }
@@ -694,13 +711,14 @@
       });
       if(result===false || result?.ok===false || result?.error) throw Error('Rejected');
       await phoenix.sleep(2000);
-      if(!alive) return;
+      if(!alive||e!==authEpoch)return;
       lastNativeSucceeded=wanted!=='clear'&&frames>before&&injected>prev&&sent===wanted;
       nativeState=frames===before?'No outgoing frame':wanted==='clear'&&sent==='clear'
         ?'Clear frame observed':injected>prev&&sent===wanted?'Injection observed'
         :'Frame observed but desired activity not injected';
     } catch (_) {
-      if(!ownerConfirmed&&alive&&e===authEpoch&&expected===bound()&&!pending.has('me'))blockOwner();
+      if(!alive||e!==authEpoch)return;
+      if(!ownerConfirmed&&expected===bound())blockOwner();
       nativeState='Native command or owner check failed';
     } finally {
       nativeBusy=false;
@@ -718,7 +736,7 @@
     // No real credentials, API request, artwork lookup, or publication.
     const a=baseActivity(t,{user:'example',key:''});
     if(containsKey(a,cfg().key)){await phoenix.ui.showSheet({title:'Local sample presence preview',text:'The configured heading contains a credential. Remove it from Custom heading before previewing or publishing.'});return;}
-    const generic=s.privacyMode===true;
+    const generic=genericMode();
     await phoenix.ui.showSheet({title:'Local sample presence preview',text:['Sample only — not published','Heading: '+a.name,'Details: '+a.details,'Artist: '+(a.state||'Hidden'),'Artwork: '+(generic?'Hidden':s.shareArtwork===true?'Album cover if available':s.showLogo===true?'Application logo if available':'None'),'Buttons: '+a.buttons.join(', '),'Timer: '+(a.timestamps?'Approximate elapsed':'Hidden')].join('\n')});
   }
   function safeDiagnosticText(){
@@ -726,21 +744,25 @@
     const ageBand=age===null?'Not available':age<60000?'Under 1 minute':age<300000?'1–5 minutes':'Over 5 minutes';
     const retry=Date.now()<(rateUntil.get('api')||0)||(failures>0&&Date.now()<due)?'Backoff active':'No error backoff';
     const platform=['windows','macos','linux','ios','android'].includes(phoenix.platform)?phoenix.platform:'unknown';
-    return ['Last.fm Rich Presence 1.2.0','Platform: '+platform,'Status: '+pollState,'Last successful refresh: '+ageBand,'Timer: '+(s.privacyMode===true||s.elapsed!==true?'Hidden':timerMode),'Retry: '+retry,'Artwork: '+artState,'Proxy: '+proxyState,'Logo: '+logoState,'Native: '+nativeState,'Privacy: '+authState,'Publishing enabled: '+(s.publish===true),'Paused: '+paused,'Adaptive polling: '+(s.adaptivePolling===true),'Album covers: '+(s.shareArtwork===true),'Generic privacy mode: '+(s.privacyMode===true),'Conflict: '+(conflictKind||'None observed'),'Temporary pause: '+Boolean(pauseUntil),'Poll count: '+polls,'Native commands: '+nativeCalls,'Cache hits: '+cacheHits,'Cache misses: '+cacheMisses,'Cache entries: '+cache.size,'Expired entries purged: '+cachePurged,'Scheduler iterations: '+loopTicks].join('\n');
+    return ['Last.fm Rich Presence 1.2.1','Platform: '+platform,'Status: '+pollState,'Last successful refresh: '+ageBand,'Timer: '+(genericMode()||s.elapsed!==true?'Hidden':timerMode),'Retry: '+retry,'Artwork: '+artState,'Proxy: '+proxyState,'Logo: '+logoState,'Native: '+nativeState,'Privacy: '+authState,'Publishing enabled: '+(s.publish===true),'Paused: '+paused,'Adaptive polling: '+(s.adaptivePolling===true),'Album covers: '+(s.shareArtwork===true),'Generic privacy mode: '+(genericMode()),'Conflict: '+(conflictKind||'None observed'),'Temporary pause: '+Boolean(pauseUntil),'Poll count: '+polls,'Native commands: '+nativeCalls,'Cache hits: '+cacheHits,'Cache misses: '+cacheMisses,'Cache entries: '+cache.size,'Expired entries purged: '+cachePurged,'Scheduler iterations: '+loopTicks].join('\n');
   }
   async function copySafeDiagnostics(){
     if(!alive)return;
     const report=safeDiagnosticText();
-    if(typeof phoenix.ui.copy==='function'){try{await phoenix.ui.copy(report);phoenix.ui.toast('Privacy-safe diagnostics copied. Review before sharing.');return;}catch(_){}}
+    if(typeof phoenix.ui.copy==='function'){try{await phoenix.ui.copy(report);if(!alive)return;phoenix.ui.toast('Privacy-safe diagnostics copied. Review before sharing.');return;}catch(_){}}
+    if(!alive)return;
     await phoenix.ui.showSheet({title:'Privacy-safe diagnostics',monospace:true,text:report});
   }
   async function report(){
-    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(track?.name||'None'),'Artist: '+(track?.artist||'None'),'Polls: '+polls,'Activity builds: '+builds,'Effective poll interval: '+Math.round(pollInterval()/1000)+'s','Timer: '+(s.privacyMode===true||s.elapsed!==true?'Hidden':timerMode),'Scheduler iterations: '+loopTicks,'Cache entries: '+cache.size,'Cache hits: '+cacheHits,'Cache misses: '+cacheMisses,'Expired entries purged: '+cachePurged,'Conflict: '+(conflictKind||'None observed'),'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Logo: '+logoState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&desiredKey()===sent),'Application: '+(!applicationReady()?'Invalid or changed; reload required':APP===DEFAULT_APP?'Default':'Custom'),'License: GPL-3.0-or-later; no warranty','Version: 1.2.0'].join('\n')});
+    if(!alive)return;
+    const local=localTrack();
+    await phoenix.ui.showSheet({title:'Last.fm diagnostics',monospace:true,text:[pollState,'Track: '+(local?.name||'None'),'Artist: '+(local?.artist||'None'),'Polls: '+polls,'Activity builds: '+builds,'Effective poll interval: '+Math.round(pollInterval()/1000)+'s','Timer: '+(genericMode()||s.elapsed!==true?'Hidden':timerMode),'Scheduler iterations: '+loopTicks,'Cache entries: '+cache.size,'Cache hits: '+cacheHits,'Cache misses: '+cacheMisses,'Expired entries purged: '+cachePurged,'Conflict: '+(conflictKind||'None observed'),'Artwork: '+artState,'API images: '+imageState,'Proxy: '+proxyState,'Logo: '+logoState,'Presence: '+hookState,'Frames: '+frames,'Injections: '+injected,'Native calls: '+nativeCalls,'Native: '+nativeState,'Attempts for current activity: '+attempts+'/3','Automatic publishing: on','Publishing enabled: '+Boolean(s.publish),'Paused: '+paused,'Privacy: '+authState,'Account automatically detected: '+accountOK(),'Pending operations: '+[...pending.keys()].map(k=>k+' ('+Math.floor((Date.now()-pendingSince.get(k))/1000)+'s)').join(', '),'Clear pending: '+(sent!=='clear'&&!ready()),'Desired activity matches last injected: '+(Boolean(ready())&&desiredKey()===sent),'Application: '+(!applicationReady()?'Invalid or changed; reload required':APP===DEFAULT_APP?'Default':'Custom'),'License: GPL-3.0-or-later; no warranty','Version: 1.2.1'].join('\n')});
   }
-  try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{phoenix.ui.toast(track?track.name+' — '+track.artist:pollState);}});}catch(_){}
+  try{removeCommand=phoenix.commands.register({name:'lastfm-nowplaying',description:'Show current track locally',execute:()=>{if(!alive)return;const local=localTrack();phoenix.ui.toast(local?local.name+(local.artist?' — '+local.artist:''):pollState);}});}catch(_){}
   phoenix.onUnload(()=>{
     const needsClear=sent!=='clear';const canClear=accountOK()&&lastOwner===account&&!nativeBusy&&!pending.has('native')&&!pending.has('me');
     alive=false;epoch++;authEpoch++;forgetListening();privacyAllowed=false;
+    pauseUntil=0;pending.clear();pendingSince.clear();rateUntil.clear();
     // Isolate cleanup failures so one failed remover cannot skip the rest or clearing.
     for(const remove of [removeHook,removeCommand,...eventRemovers.splice(0)]){
       try{if(typeof remove==='function')remove();}catch(_){}
@@ -757,10 +779,14 @@
       // Preserve remaining rate-limit and native cooldown durations on rollback.
       for(const [lane,until] of rateUntil)rateUntil.set(lane,now+Math.max(0,until-lastClock));
       nextSend=now+Math.max(0,nextSend-lastClock);lastNativeSucceeded=false;
-      if(pauseUntil)pauseUntil=now+Math.max(0,pauseUntil-lastClock);conflictUntil=0;nextSweep=0;
+      conflictUntil=0;nextSweep=0;
     }
     lastClock=now;
-    if(gap<0||gap>AUTH.ownerTTL){invalidateAuth();lastNativeSucceeded=false;}
+    if(gap<0||gap>AUTH.ownerTTL){
+      // A discontinuity cannot be used to expire a privacy pause early.
+      // Keep the saved paused flag and require an explicit resume.
+      pauseUntil=0;invalidateAuth();lastNativeSucceeded=false;
+    }
   }
   // A task exception must not permanently stop its loop. Use capped backoff;
   // if the host's sleep primitive itself fails, stop instead of spinning.
@@ -787,13 +813,13 @@
   if(desktop&&typeof removeHook==='function') {
     runLoop(async()=>{
       checkPause();sweepCache();
-      if(activePreferences&&!samePreferences(activePreferences)){forgetListening();reset();}
+      if(activePreferences&&!samePreferences(activePreferences))reset();
       if(Date.now()>=due)await poll();
     },()=>{
       epoch++;forgetListening();pollState='Polling error; retrying';
     },()=>Math.min(enabled()?2000:5000,Math.max(1000,due-Date.now())));
     runLoop(verifyAuth,()=>{
-      privacyAllowed=false; privacyAt=0; epoch++; forgetListening(); authState='Privacy check error; retrying';
+      invalidatePrivacy();authState='Privacy check error; retrying';
     },()=>sent==='clear'&&!clearRequested&&(!enabled()||!credentialsReady(cfg()))?5000:Math.max(1000,authDue-Date.now()));
     runLoop(publish,()=>{nativeState='Publishing error; retrying';},()=>sent==='clear'&&!ready()?5000:desiredKey()===sent?2000:1000);
   } else {
