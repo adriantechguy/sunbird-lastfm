@@ -2,6 +2,16 @@
 
 Notable changes to the plugin are recorded here. Documentation-only changes do not increment the plugin version.
 
+## 1.1.0 — Preview (2026-12-02)
+
+- Add opt-in adaptive idle polling; preserve selected active interval and independent privacy checks.
+- Allow distinct-track publication after a 15-second floor following observed success; preserve normal 30-second retry/artwork pacing.
+- Resolve artwork asynchronously with one worker and latest queued request; reject stale results and avoid negative caching of busy lanes.
+- Add independent album-cover opt-out and explicit local privacy-safe diagnostic export.
+- Clear cached listening state on privacy loss, pause and clock discontinuity; block polling after observed Invisible/offline status. Use opaque publication generations and handle concurrent owner checks.
+- Reduce idle scheduler iterations; retain approximate elapsed timer and simplify Sunbird description without removing license notices.
+- 96 mocked regression groups passed in adapted V8; native CI and live validation unverified. No CPU/battery measurements.
+
 ## 1.0.1 — Stable (2026-12-02)
 
 - Version-only patch; no changes to runtime behavior or settings.
