@@ -256,6 +256,9 @@
   async function verifyAuth() {
     if(!desktop || authBusy || Date.now()<authDue) return;
     if(sent==='clear' && !clearRequested && (!enabled() || !credentialsReady(cfg()))) return;
+    // Another authorized publication may be checking the local owner. Retry
+    // without mistaking lane contention for a failed identity or privacy read.
+    if(pending.has('me')){authDue=Date.now()+1000;return;}
     // Expired or backwards-clock authorization may not revive old listening data.
     if((accountAt&&!freshTime(accountAt,AUTH.ownerTTL))||(identityAt&&!freshTime(identityAt,AUTH.identityTTL))||(privacyAt&&!freshTime(privacyAt,AUTH.privacyTTL))){
       epoch++;forgetListening();privacyAllowed=false;privacyAt=identityAt=0;due=0;
@@ -296,6 +299,14 @@
 
       const p=await bounded('settings',()=>requestJSON('settings',()=>phoenix.discord.get('/users/@me/settings')));
       if(!current()) return;
+      if(pending.has('me')){
+        // Do not extend privacy freshness until the second owner check succeeds.
+        // An explicit negative privacy response must still revoke immediately.
+        if(gatewayHidden||p?.show_current_game!==true||!['online','idle','dnd'].includes(p?.status)){
+          invalidatePrivacy();authState='Blocked: activity sharing off or unknown';
+        }
+        authDue=Date.now()+1000;return;
+      }
       const again=await bounded('me',()=>phoenix.discord.me(),AUTH.local);
       if(!current()) return;
       if(again?.id!==expected) {
@@ -719,7 +730,7 @@
     },()=>Math.min(enabled()?2000:5000,Math.max(1000,due-Date.now())));
     runLoop(verifyAuth,()=>{
       privacyAllowed=false; privacyAt=0; epoch++; forgetListening(); authState='Privacy check error; retrying';
-    },()=>Math.max(1000,authDue-Date.now()||5000));
+    },()=>sent==='clear'&&!clearRequested&&(!enabled()||!credentialsReady(cfg()))?5000:Math.max(1000,authDue-Date.now()));
     runLoop(publish,()=>{nativeState='Publishing error; retrying';},()=>sent==='clear'&&!ready()?5000:desiredKey()===sent?2000:1000);
   } else {
     pollState=desktop?'Presence hook unavailable; no network polling':'Desktop publishing only; no network polling';
